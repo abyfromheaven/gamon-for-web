@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="520" viewBox="0 0 960 520" role="img" aria-label="PANTAUIN system architecture: GAS serves HTML once, browser runs all four APIs in parallel">
+  <defs>
+    <style>
+      .t { font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; }
+      .m { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#94a3b8"/>
+    </marker>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#0071E3"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="520" fill="#fafafa"/>
+
+  <!-- Title -->
+  <text class="t" x="40" y="44" font-size="22" font-weight="700" fill="#1d1d1f" letter-spacing="-0.5">How PANTAUIN works</text>
+  <text class="t" x="40" y="70" font-size="14" fill="#6e6e73">One page load from GAS. Everything else runs in your browser — zero backend quota.</text>
+
+  <!-- Browser box -->
+  <rect x="40" y="100" width="380" height="380" rx="20" fill="#fff" stroke="#e4e4e7"/>
+  <text class="t" x="64" y="132" font-size="13" font-weight="700" fill="#0071E3" letter-spacing="1">USER BROWSER</text>
+
+  <!-- Input -->
+  <rect x="64" y="150" width="332" height="44" rx="12" fill="#F5F5F7" stroke="#e4e4e7"/>
+  <text class="t" x="80" y="177" font-size="14" fill="#1d1d1f">Paste URL → validate → block private IPs</text>
+
+  <!-- Parallel group -->
+  <rect x="64" y="214" width="332" height="168" rx="14" fill="#F0F7FF" stroke="#0071E333"/>
+  <text class="t" x="80" y="236" font-size="11" font-weight="700" fill="#0071E3" letter-spacing="1">STAGE 1 · PARALLEL (Promise.allSettled)</text>
+
+  <g>
+    <rect x="80" y="248" width="148" height="36" rx="10" fill="#fff" stroke="#0071E344"/>
+    <text class="t" x="154" y="271" font-size="12" font-weight="600" fill="#1d1d1f" text-anchor="middle">⏱ Reachability</text>
+
+    <rect x="240" y="248" width="140" height="36" rx="10" fill="#fff" stroke="#0071E344"/>
+    <text class="t" x="310" y="271" font-size="12" font-weight="600" fill="#1d1d1f" text-anchor="middle">☁️ DNS (DoH)</text>
+
+    <rect x="80" y="294" width="148" height="36" rx="10" fill="#fff" stroke="#0071E344"/>
+    <text class="t" x="154" y="317" font-size="12" font-weight="600" fill="#1d1d1f" text-anchor="middle">🔒 SSL (crt.sh)</text>
+
+    <rect x="240" y="294" width="140" height="36" rx="10" fill="#fff" stroke="#0071E344"/>
+    <text class="t" x="310" y="317" font-size="12" font-weight="600" fill="#1d1d1f" text-anchor="middle">⚡ PageSpeed</text>
+  </g>
+
+  <!-- Stage 2 -->
+  <rect x="80" y="344" width="300" height="24" rx="8" fill="#ECFDF5" stroke="#10B98155"/>
+  <text class="t" x="230" y="360" font-size="11" font-weight="600" fill="#047857" text-anchor="middle">STAGE 2 · IPv4 → ipapi.co (hosting geo)</text>
+
+  <!-- Aggregate -->
+  <rect x="64" y="396" width="332" height="48" rx="12" fill="#1d1d1f"/>
+  <text class="t" x="230" y="417" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">auditResult (in-memory)</text>
+  <text class="t" x="230" y="434" font-size="11" fill="#a1a1aa" text-anchor="middle">→ Bento Grid UI · → Export .JSON</text>
+
+  <!-- GAS box -->
+  <rect x="520" y="100" width="200" height="140" rx="20" fill="#fff" stroke="#e4e4e7"/>
+  <text class="t" x="544" y="132" font-size="13" font-weight="700" fill="#6e6e73" letter-spacing="1">GOOGLE APPS SCRIPT</text>
+  <rect x="544" y="148" width="152" height="72" rx="12" fill="#F5F5F7" stroke="#e4e4e7"/>
+  <text class="m" x="620" y="178" font-size="12" font-weight="600" fill="#1d1d1f" text-anchor="middle">doGet()</text>
+  <text class="t" x="620" y="198" font-size="11" fill="#6e6e73" text-anchor="middle">serves Index.html</text>
+  <text class="t" x="620" y="212" font-size="11" fill="#6e6e73" text-anchor="middle">once · static only</text>
+
+  <!-- API providers box -->
+  <rect x="520" y="270" width="400" height="210" rx="20" fill="#fff" stroke="#e4e4e7"/>
+  <text class="t" x="544" y="302" font-size="13" font-weight="700" fill="#6e6e73" letter-spacing="1">PUBLIC APIs · FREE · NO KEY</text>
+
+  <rect x="544" y="320" width="352" height="36" rx="10" fill="#FFF7ED" stroke="#F59E0B55"/>
+  <text class="t" x="560" y="343" font-size="12" font-weight="600" fill="#92400e">Google PageSpeed Insights v5 — scores, CWV, TTFB, fixes</text>
+
+  <rect x="544" y="364" width="352" height="32" rx="10" fill="#F0F9FF" stroke="#38BDF855"/>
+  <text class="t" x="560" y="385" font-size="12" font-weight="600" fill="#075985">Cloudflare DoH — DNS A &amp; CNAME records</text>
+
+  <rect x="544" y="404" width="352" height="32" rx="10" fill="#F0F9FF" stroke="#38BDF855"/>
+  <text class="t" x="560" y="425" font-size="12" font-weight="600" fill="#075985">crt.sh — SSL issuer &amp; expiry</text>
+
+  <rect x="544" y="444" width="352" height="24" rx="10" fill="#ECFDF5" stroke="#10B98155"/>
+  <text class="t" x="560" y="461" font-size="12" font-weight="600" fill="#047857">ipapi.co — hosting provider, ASN, location</text>
+
+  <!-- Arrows -->
+  <line x1="420" y1="330" x2="518" y2="330" stroke="#0071E3" stroke-width="2" marker-end="url(#arrowBlue)"/>
+  <text class="t" x="468" y="322" font-size="10" font-weight="700" fill="#0071E3" text-anchor="middle">fetch()</text>
+
+  <line x1="420" y1="172" x2="518" y2="172" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+  <text class="t" x="468" y="164" font-size="10" fill="#94a3b8" text-anchor="middle">1× GET</text>
+
+  <!-- Legend -->
+  <text class="t" x="40" y="505" font-size="12" fill="#a1a1aa">Hard rule: no UrlFetchApp · no google.script.run · no database · no login</text>
+</svg>
