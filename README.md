@@ -44,7 +44,8 @@ Accessibility score, **CLS** (layout stability), and **top fix suggestions** wri
 - 🌗 Dark / Light mode (persisted)
 - ⬇️ **Export** as `.json` or **PDF** (print dialog → Save as PDF)
 - 🚫 Private IPs & `localhost` blocked
-- 🧩 One API failing ≠ whole audit fails
+- 🧩 One API failing ≠ whole audit fails (fallback chains: geo `ipapi→ipwho→ipinfo`, SSL `crt.sh→certspotter`)
+- 🔑 Optional Google API key (localStorage) to dodge PageSpeed rate limits + 10-min Lighthouse cache
 
 </td>
 </tr>

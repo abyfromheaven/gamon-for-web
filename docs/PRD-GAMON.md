@@ -126,7 +126,7 @@ sequenceDiagram
 
 > Mengukur seberapa cepat website dimuat dan dirasakan oleh pengunjung.
 
-- \[x\] Memanggil **Google PageSpeed Insights API v5** (`https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=<encodedUrl>&category=performance&category=accessibility&strategy=mobile`) tanpa API Key.
+- \[x\] Memanggil **Google PageSpeed Insights API v5** (`https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=<encodedUrl>&category=performance&category=accessibility&strategy=mobile`) tanpa API Key — **atau** dengan API key Google pribadi **opsional** (lihat Fitur 10).
 - \[x\] Menampilkan **Skor Performa (`0–100`)**, **LCP (*Largest Contentful Paint*)**, **FCP (*First Contentful Paint*)**, dan total ukuran aset halaman (*Total Byte Weight*).
 
 ### Fitur 4 — Pilar 2: Audit Server Web, SSL \& Infrastruktur Hosting
@@ -174,10 +174,20 @@ sequenceDiagram
 
 > Melihat selisih performa website di HP dibanding laptop/PC.
 
-- \[x\] Memanggil PageSpeed Insights v5 **dua kali paralel**: `strategy=mobile` dan `strategy=desktop`.
+- \[x\] Memanggil PageSpeed Insights v5 **dua kali**: `strategy=mobile` lebih dulu; `strategy=desktop` **hanya dijalankan kalau mobile sukses** (menghemat kuota anonim yang gampang habis).
 - \[x\] Menampilkan skor HP & Desktop berdampingan di kartu Performance beserta badge selisih (`Desktop +12`, dll).
 - \[x\] Skor utama kartu Performance tetap **mobile** (sesuai fokus PRD); skor desktop adalah pembanding.
 - \[x\] Kegagalan salah satu strategy tidak membatalkan audit — skor yang tersedia tetap ditampilkan.
+
+### Fitur 10 — API Key Opsional, Cache \& Fallback API *(ketahanan data)*
+
+> Menjaga seluruh data tetap tampil walau ada API publik yang rate-limit atau flaky.
+
+- \[x\] **API key Google opsional** — input muncul di bawah kolom URL (*"Punya API key Google?"*). Key disimpan di `localStorage` (`gamon-ps-key`, dibungkus try/catch), **hanya** dikirim ke Google (`&key=`), tidak pernah ke endpoint lain.
+- \[x\] **Cache Lighthouse** — hasil PageSpeed mentah disimpan di `localStorage` per `URL+strategy` selama **10 menit**, sehingga klik ulang tidak membakar kuota lagi.
+- \[x\] **Fallback geo** — rantai `ipapi.co` → `ipwho.is` → `ipinfo.io` (semua CORS `*`); lanjut otomatis kalau salah satu 429/gagal.
+- \[x\] **Fallback SSL** — `crt.sh` (timeout 20 detik, 1× retry) → **Cert Spotter** (`api.certspotter.com`).
+- \[x\] **Badge error eksak** — kartu Performance/UX menampilkan *"Rate limit — coba ~1 menit lagi"* / *"PageSpeed gak bisa diakses"* alih-alih hanya *"Data gak tersedia"*.
 
 ---
 
@@ -247,14 +257,17 @@ sequenceDiagram
 
 ## API Reference
 
-Semua endpoint dipanggil langsung dari browser, gratis tanpa API Key.
+Semua endpoint dipanggil langsung dari browser. Tanpa API Key pun jalan (kuota anonim per-IP); PageSpeed bisa dioptimalkan dengan API key Google pribadi **opsional**.
 
 | # | Provider | Endpoint | Kegunaan | CORS |
 | --- | --- | --- | --- | --- |
 | 1 | **Google PageSpeed Insights v5** | `…&category=performance&category=accessibility&strategy=mobile` **dan** `…&strategy=desktop` | Skor Performa, UX/Accessibility, LCP, FCP, CLS, TTFB, \& saran perbaikan | ✅ `*` |
 | 2 | **Cloudflare DoH** | `https://cloudflare-dns.com/dns-query?name=<domain>&type=<TYPE>` <br>Header: `Accept: application/dns-json` | Record DNS utama (`A` dan `CNAME`) | ✅ `*` |
-| 3 | **crt.sh** | `https://crt.sh/?q=<domain>&output=json` | Info penerbit (*issuer*) dan masa berlaku sertifikat SSL | ✅ `*` |
-| 4 | **ipapi.co** | `https://ipapi.co/<ip>/json/` | Deteksi Hosting Provider/ISP, ASN, kota, dan negara server | ✅ |
+| 3 | **crt.sh** *(retry 20s)* | `https://crt.sh/?q=<domain>&output=json` | Info penerbit (*issuer*) dan masa berlaku sertifikat SSL | ✅ `*` |
+| 3b | **Cert Spotter** *(fallback)* | `https://api.certspotter.com/v1/issuances?domain=<domain>&include_subdomains=false&expand=dns_names` | Cadangan info SSL kalau crt.sh flaky | ✅ `*` |
+| 4 | **ipapi.co** *(utama)* | `https://ipapi.co/<ip>/json/` | Deteksi Hosting Provider/ISP, ASN, kota, dan negara server | ✅ |
+| 4b | **ipwho.is** *(fallback 1)* | `https://ipwho.is/<ip>` | Cadangan provider/ASN/lokasi kalau ipapi 429 | ✅ `*` |
+| 4c | **ipinfo.io** *(fallback 2)* | `https://ipinfo.io/<ip>/json` | Cadangan terakhir provider/ASN/lokasi | ✅ `*` |
 
 ---
 
@@ -263,7 +276,7 @@ Semua endpoint dipanggil langsung dari browser, gratis tanpa API Key.
 ### A. Edge Cases \& Error Handling
 
 1. **Isolasi Kegagalan API (`Promise.allSettled`)** — Jika salah satu API publik gagal merespons atau terkena *rate limit*, proses audit tidak boleh gagal total. Kartu modul terkait menampilkan status ringkas *"Data tidak tersedia"* sementara modul lainnya tetap tampil normal.
-2. **Kuota Anonim PageSpeed API Penuh (HTTP 429)** — Karena pemanggilan tanpa API key memakai kuota IP pengguna, jika PageSpeed mengembalikan status `429 Too Many Requests`, sistem menampilkan pesan ramah *"Layanan analisis mendalam sedang sibuk, coba lagi dalam 1 menit"* sementara hasil pengecekan Server Web, SSL, dan Hosting tetap ditampilkan utuh.
+2. **Kuota Anonim PageSpeed API Penuh (HTTP 429)** — Karena pemanggilan tanpa API key memakai kuota IP pengguna, jika PageSpeed mengembalikan status `429 Too Many Requests`, sistem menampilkan pesan ramah *"L lagi rame — coba lagi 1 menit lagi, atau pasang API key Google"* sementara hasil pengecekan Server Web, SSL, dan Hosting tetap ditampilkan utuh. Desktop strategy otomatis dilewati kalau mobile gagal (hemat 1 kuota), dan hasil Lighthouse di-cache 10 menit agar klik ulang tidak membakar kuota.
 3. **Deteksi CDN / Edge Hosting** — Jika penyedia hosting terdeteksi sebagai Cloudflare, Vercel, atau Netlify, tampilkan label informatif bahwa website berjalan di jaringan *Edge/CDN* modern.
 
 ### B. UI/UX Guidelines \& Design System

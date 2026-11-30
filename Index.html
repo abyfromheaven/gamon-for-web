@@ -317,6 +317,21 @@
       <button type="button" class="chip press px-3.5 py-2 sm:py-1.5 rounded-full text-[13px] font-medium bg-white/70 dark:bg-white/10 border border-black/5 dark:border-white/10 hover:border-accent/40 hover:text-accent" data-url="vercel.app">vercel.app</button>
       <button type="button" class="chip press px-3.5 py-2 sm:py-1.5 rounded-full text-[13px] font-medium bg-white/70 dark:bg-white/10 border border-black/5 dark:border-white/10 hover:border-accent/40 hover:text-accent" data-url="github.com">github.com</button>
     </div>
+
+    <!-- Optional Google API key (PageSpeed quota pribadi) -->
+    <details id="psKeyBox" class="no-print mt-6 max-w-md mx-auto text-left reveal" style="transition-delay:300ms">
+      <summary class="cursor-pointer select-none text-center text-[12px] text-zinc-400 dark:text-zinc-500 hover:text-accent">
+        Punya API key Google? Pasang di sini (opsional)
+      </summary>
+      <div class="mt-3 flex gap-2">
+        <input id="psKeyInput" type="password" autocomplete="off" spellcheck="false"
+          placeholder="AIza… (kuota PageSpeed pribadi lo)"
+          class="flex-1 min-w-0 text-base px-3.5 py-2 rounded-xl bg-white/70 dark:bg-white/10 border border-black/5 dark:border-white/10 outline-none focus:border-accent/40 text-[13px] font-mono placeholder:text-zinc-400 placeholder:font-sans">
+        <button id="psKeySave" type="button" class="press shrink-0 px-3.5 py-2 rounded-xl bg-white/70 dark:bg-white/10 border border-black/5 dark:border-white/10 text-[13px] font-medium hover:border-accent/40 hover:text-accent">Simpan</button>
+        <button id="psKeyClear" type="button" class="press shrink-0 px-3 py-2 rounded-xl bg-white/70 dark:bg-white/10 border border-black/5 dark:border-white/10 text-[13px] text-zinc-500 dark:text-zinc-400 hover:text-rose-500" aria-label="Hapus API key">✕</button>
+      </div>
+      <p id="psKeyStatus" class="mt-2 text-[12px] text-center text-zinc-400 dark:text-zinc-500">Belum ada key — pakai kuota anonim.</p>
+    </details>
   </section>
 
   <!-- ═══════════ PROGRESS ═══════════ -->
@@ -554,6 +569,42 @@ document.getElementById('btnTheme').addEventListener('click', () => {
 });
 
 /* ══════════════════════════════════════════
+   API KEY OPSIONAL — localStorage, cuma dikirim ke Google
+   ══════════════════════════════════════════ */
+(function initPsKey() {
+  const input = document.getElementById('psKeyInput');
+  const status = document.getElementById('psKeyStatus');
+  const box = document.getElementById('psKeyBox');
+  if (!input || !status || !box) return;
+  const refresh = () => {
+    const has = !!getPsKey();
+    status.textContent = has
+      ? 'Key aktif — kuota PageSpeed pribadi lo dipakai.'
+      : 'Belum ada key — pakai kuota anonim (gampang kena rate limit).';
+    status.className = 'mt-2 text-[12px] text-center font-medium ' +
+      (has ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-400 dark:text-zinc-500');
+    box.querySelector('summary').textContent = has
+      ? 'API key Google — terpasang (klik buat ganti)'
+      : 'Punya API key Google? Pasang di sini (opsional)';
+  };
+  refresh();
+  document.getElementById('psKeySave').addEventListener('click', () => {
+    const v = (input.value || '').trim();
+    if (!v) { showToast('Masukin API key-nya dulu ya.'); input.focus(); return; }
+    try { localStorage.setItem('gamon-ps-key', v); } catch (e) { showToast('Gak bisa nyimpen key di browser ini.'); return; }
+    input.value = '';
+    refresh();
+    showToast('API key disimpan — kuota pribadi aktif.');
+  });
+  document.getElementById('psKeyClear').addEventListener('click', () => {
+    try { localStorage.removeItem('gamon-ps-key'); } catch (e) { /* sandbox */ }
+    input.value = '';
+    refresh();
+    showToast('API key dihapus — balik ke kuota anonim.');
+  });
+})();
+
+/* ══════════════════════════════════════════
    REVEAL ON SCROLL
    ══════════════════════════════════════════ */
 const io = new IntersectionObserver((entries) => {
@@ -716,34 +767,79 @@ async function fetchDns(domain) {
   return out;
 }
 
+function parseCert(issuerDn, notAfterIso) {
+  const notAfter = new Date(notAfterIso);
+  if (isNaN(notAfter)) return null;
+  const days = Math.ceil((notAfter.getTime() - Date.now()) / 86400000);
+  const issuer = String(issuerDn || '').split(',').map((s) => s.trim())
+    .find((s) => /CA|Let's Encrypt|Google|Cloudflare|DigiCert|Sectigo|ZeroSSL/i.test(s))
+    || String(issuerDn || 'Unknown issuer');
+  return { issuer, validUntil: notAfter.toISOString(), daysRemaining: days };
+}
+
 async function fetchSsl(domain) {
+  // 1) crt.sh — 20s, sekali retry (sering flaky)
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const r = await fetch(`https://crt.sh/?q=${encodeURIComponent(domain)}&output=json`, { signal: AbortSignal.timeout(20000) });
+      if (r.ok) {
+        const rows = await r.json();
+        if (Array.isArray(rows) && rows.length) {
+          let best = rows[0];
+          for (const row of rows) {
+            if (new Date(row.not_after) > new Date(best.not_after)) best = row;
+          }
+          const parsed = parseCert(best.issuer_name, best.not_after);
+          if (parsed) return parsed;
+        }
+      }
+    } catch (e) { /* retry */ }
+  }
+  // 2) Cert Spotter fallback (CORS *)
   try {
-    const r = await fetch(`https://crt.sh/?q=${encodeURIComponent(domain)}&output=json`, { signal: AbortSignal.timeout(10000) });
-    if (!r.ok) throw new Error('crt.sh ' + r.status);
+    const r = await fetch(`https://api.certspotter.com/v1/issuances?domain=${encodeURIComponent(domain)}&include_subdomains=false&expand=dns_names`, { signal: AbortSignal.timeout(15000) });
+    if (!r.ok) return null;
     const rows = await r.json();
     if (!Array.isArray(rows) || rows.length === 0) return null;
-    // pick cert with latest not_after
     let best = rows[0];
     for (const row of rows) {
       if (new Date(row.not_after) > new Date(best.not_after)) best = row;
     }
-    const notAfter = new Date(best.not_after);
-    const days = Math.ceil((notAfter.getTime() - Date.now()) / 86400000);
-    return {
-      issuer: (best.issuer_name || '').split(',').map((s) => s.trim()).find((s) => /CA|Let's Encrypt|Google|Cloudflare|DigiCert|Sectigo|ZeroSSL/i.test(s)) || (best.issuer_name || 'Unknown issuer'),
-      validUntil: notAfter.toISOString(),
-      daysRemaining: days
-    };
+    return parseCert(best.issuer, best.not_after);
   } catch (e) {
     return null;
   }
 }
 
+const PS_TTL_MS = 10 * 60 * 1000; // cache hasil Lighthouse 10 menit per URL+strategy
+
+function getPsKey() {
+  try { return (localStorage.getItem('gamon-ps-key') || '').trim(); } catch (e) { return ''; }
+}
+
+function readPsCache(url, strategy) {
+  try {
+    const raw = localStorage.getItem('gamon-ps:' + strategy + ':' + url);
+    if (!raw) return null;
+    const v = JSON.parse(raw);
+    if (!v || !v.t || Date.now() - v.t > PS_TTL_MS) return null;
+    return v.data;
+  } catch (e) { return null; }
+}
+
+function writePsCache(url, strategy, data) {
+  try { localStorage.setItem('gamon-ps:' + strategy + ':' + url, JSON.stringify({ t: Date.now(), data })); } catch (e) { /* full/sandbox */ }
+}
+
 async function fetchPageSpeed(url, strategy = 'mobile') {
+  const cached = readPsCache(url, strategy);
+  if (cached) return cached;
+  const key = getPsKey();
   const endpoint = 'https://www.googleapis.com/pagespeedonline/v5/runPagespeed'
     + `?url=${encodeURIComponent(url)}`
     + '&category=performance&category=accessibility'
-    + `&strategy=${strategy === 'desktop' ? 'desktop' : 'mobile'}`;
+    + `&strategy=${strategy === 'desktop' ? 'desktop' : 'mobile'}`
+    + (key ? `&key=${encodeURIComponent(key)}` : '');
   const r = await fetch(endpoint, { signal: AbortSignal.timeout(60000) });
   if (r.status === 429) {
     const e = new Error('RATE_LIMIT');
@@ -752,9 +848,13 @@ async function fetchPageSpeed(url, strategy = 'mobile') {
   }
   if (!r.ok) {
     const body = await r.json().catch(() => ({}));
-    throw new Error(body.error && body.error.message ? body.error.message : `PageSpeed HTTP ${r.status}`);
+    const e = new Error(body.error && body.error.message ? body.error.message : `PageSpeed HTTP ${r.status}`);
+    e.code = r.status;
+    throw e;
   }
-  return r.json();
+  const j = await r.json();
+  writePsCache(url, strategy, j);
+  return j;
 }
 
 function parsePageSpeed(json) {
@@ -812,25 +912,51 @@ function parsePageSpeed(json) {
 /* ══════════════════════════════════════════
    STAGE 2 — IP GEO (needs IPv4 from A records)
    ══════════════════════════════════════════ */
+function finishGeo(ip, provider, asn, location) {
+  return {
+    ip,
+    provider,
+    asn: String(asn || '—'),
+    location: location || '—',
+    isCdn: /cloudflare|vercel|netlify|fastly|akamai|amazon|google|digitalocean|render|surge|azure/i.test(provider + ' ' + asn)
+  };
+}
+
 async function fetchIpInfo(ip) {
-  try {
+  // rantai fallback — semua CORS *; lanjut kalau salah satu rate-limit/gagal
+  try { // 1) ipapi.co
     const r = await fetch(`https://ipapi.co/${encodeURIComponent(ip)}/json/`, { signal: AbortSignal.timeout(8000) });
-    if (!r.ok) throw new Error('ipapi ' + r.status);
-    const j = await r.json();
-    if (j.error) throw new Error(j.reason || 'ipapi error');
-    const provider = j.org || j.isp || j.company_name || j.asn || 'Unknown provider';
-    const asn = j.asn || (j.org ? String(j.org).split(' ')[0] : '—');
-    const location = [j.city, j.region, j.country_name].filter(Boolean).join(', ') || '—';
-    return {
-      ip,
-      provider,
-      asn: String(asn),
-      location,
-      isCdn: /cloudflare|vercel|netlify|fastly|akamai|amazon|google|digitalocean|render|surge|azure/i.test(provider + ' ' + asn)
-    };
-  } catch (e) {
-    return null;
-  }
+    if (r.ok) {
+      const j = await r.json();
+      if (!j.error) {
+        const provider = j.org || j.isp || j.company_name || j.asn || 'Unknown provider';
+        const asn = j.asn || (j.org ? String(j.org).split(' ')[0] : '—');
+        return finishGeo(ip, provider, asn, [j.city, j.region, j.country_name].filter(Boolean).join(', '));
+      }
+    }
+  } catch (e) { /* next */ }
+  try { // 2) ipwho.is
+    const r = await fetch(`https://ipwho.is/${encodeURIComponent(ip)}`, { signal: AbortSignal.timeout(8000) });
+    if (r.ok) {
+      const j = await r.json();
+      if (j.success !== false) {
+        const c = j.connection || {};
+        const provider = c.isp || c.org || String(c.asn || '') || 'Unknown provider';
+        return finishGeo(ip, provider, c.asn || '—', [j.city, j.region, j.country].filter(Boolean).join(', '));
+      }
+    }
+  } catch (e) { /* next */ }
+  try { // 3) ipinfo.io (tanpa token — rate-limit kecil, cadangan terakhir)
+    const r = await fetch(`https://ipinfo.io/${encodeURIComponent(ip)}/json`, { signal: AbortSignal.timeout(8000) });
+    if (r.ok) {
+      const j = await r.json();
+      if (!j.error && j.ip) {
+        const org = j.org || 'Unknown provider';
+        return finishGeo(ip, org, String(org).split(' ')[0], [j.city, j.region, j.country].filter(Boolean).join(', '));
+      }
+    }
+  } catch (e) { /* give up */ }
+  return null;
 }
 
 /* ══════════════════════════════════════════
@@ -912,12 +1038,11 @@ async function runAudit(rawInput) {
   setStep('pagespeed', 'active');
   setProgress(10, 'Jalanin 5 check barengan…');
 
-  const [reachR, dnsR, sslR, psMR, psDR] = await Promise.allSettled([
+  const [reachR, dnsR, sslR, psMR] = await Promise.allSettled([
     checkReachability(targetUrl),
     fetchDns(domain),
     fetchSsl(domain),
-    fetchPageSpeed(targetUrl, 'mobile'),
-    fetchPageSpeed(targetUrl, 'desktop')
+    fetchPageSpeed(targetUrl, 'mobile')
   ]);
 
   const reach = reachR.status === 'fulfilled' ? reachR.value : { status: 'offline', latencyMs: null, error: String(reachR.reason) };
@@ -933,21 +1058,24 @@ async function runAudit(rawInput) {
     return { ps: null, err };
   };
   const psM = settlePs(psMR);
-  const psD = settlePs(psDR);
   const ps = psM.ps;
-  const psDesktop = psD.ps;
   const psError = psM.err;
-  const psDesktopError = psD.err;
 
   setStep('reach', 'done');
   setStep('dns', 'done');
   setStep('ssl', 'done');
   setProgress(45, ps ? 'Lighthouse beres — nata hasil…' : 'Nyusun hasil sebagian…');
 
+  // desktop: hanya kalau mobile sukses (hemat kuota), jalan bareng tahap geo
+  const psDR = ps
+    ? fetchPageSpeed(targetUrl, 'desktop').then(
+        (v) => ({ status: 'fulfilled', value: v }),
+        (e) => ({ status: 'rejected', reason: e }))
+    : Promise.resolve({ status: 'rejected', reason: { code: 'SKIPPED', message: 'SKIPPED' } });
+
   // ── STAGE 2: geo from first IPv4 ──
   let geo = null;
   const ipv4 = (dns.a || []).find((x) => /^\d{1,3}(\.\d{1,3}){3}$/.test(x));
-  setStep('pagespeed', 'done');
   if (ipv4) {
     setStep('geo', 'active');
     setProgress(60, `Cari info hosting buat ${ipv4}…`);
@@ -956,6 +1084,11 @@ async function runAudit(rawInput) {
   } else {
     setStep('geo', 'done'); // skipped cleanly
   }
+
+  const psD = settlePs(await psDR);
+  const psDesktop = psD.ps;
+  const psDesktopError = psD.err;
+  setStep('pagespeed', 'done');
 
   // ── STAGE 3: aggregate ──
   setStep('aggregate', 'active');
@@ -1036,7 +1169,7 @@ async function runAudit(rawInput) {
     $('#btnPdf').classList.add('flex');
 
     if (psError === 'RATE_LIMIT') {
-      showToast("L lagi rame — coba lagi 1 menit lagi ya. Data Server & SSL tetep tampil.", 5000);
+      showToast("L lagi rame — coba lagi 1 menit lagi ya, atau pasang API key Google biar gak kena limit.", 5500);
     } else if (psError) {
       showToast('Analisis detail gak bisa sekarang — yang lain tetep keliatan.', 4000);
     } else if (psDesktopError) {
@@ -1092,7 +1225,12 @@ function renderResults(r) {
     const el = $('[data-score="performance"]');
     if (el) { el.textContent = '—'; el.className = 'display text-4xl text-zinc-300 dark:text-zinc-600'; }
     const b = $('[data-badge="performance"]');
-    if (b) { b.className = 'mt-4 px-3 py-1 rounded-full text-[11px] font-semibold bg-zinc-100 dark:bg-white/10 text-zinc-400'; b.textContent = 'Data gak tersedia'; }
+    if (b) {
+      b.className = 'mt-4 px-3 py-1 rounded-full text-[11px] font-semibold bg-zinc-100 dark:bg-white/10 text-zinc-400';
+      const err = r._errors && r._errors.pageSpeed;
+      b.textContent = err === 'RATE_LIMIT' ? 'Rate limit — coba ~1 menit lagi'
+        : err ? 'PageSpeed gak bisa diakses' : 'Data gak tersedia';
+    }
   }
 
   if (r.serverWeb.score != null) setScore('server', r.serverWeb.score);
@@ -1103,7 +1241,12 @@ function renderResults(r) {
     const el = $('[data-score="ux"]');
     if (el) { el.textContent = '—'; el.className = 'display text-4xl text-zinc-300 dark:text-zinc-600'; }
     const b = $('[data-badge="ux"]');
-    if (b) { b.className = 'mt-4 px-3 py-1 rounded-full text-[11px] font-semibold bg-zinc-100 dark:bg-white/10 text-zinc-400'; b.textContent = 'Data gak tersedia'; }
+    if (b) {
+      b.className = 'mt-4 px-3 py-1 rounded-full text-[11px] font-semibold bg-zinc-100 dark:bg-white/10 text-zinc-400';
+      const err = r._errors && r._errors.pageSpeed;
+      b.textContent = err === 'RATE_LIMIT' ? 'Rate limit — coba ~1 menit lagi'
+        : err ? 'PageSpeed gak bisa diakses' : 'Data gak tersedia';
+    }
   }
 
   // strategy compare (mobile vs desktop scores)
@@ -1178,7 +1321,7 @@ function renderResults(r) {
     $('#sslIssuer').textContent = 'Sertifikat gak ketemu';
     $('#sslDays').textContent = '—';
     $('#sslDays').className = 'shrink-0 px-3 py-1.5 rounded-full text-[12px] font-semibold bg-zinc-100 dark:bg-white/10 text-zinc-400';
-    $('#sslExpiry').textContent = 'crt.sh gak nemu data buat domain ini';
+    $('#sslExpiry').textContent = 'crt.sh & Cert Spotter gak nemu data buat domain ini';
   }
 
   // CDN badge
@@ -1197,8 +1340,10 @@ function renderResults(r) {
   if (recs.length === 0) {
     $('#recList').innerHTML = `<li class="text-[13px] text-zinc-400 dark:text-zinc-500 py-2">
       ${r._errors.pageSpeed === 'RATE_LIMIT'
-        ? 'Lighthouse lagi rate-limited — coba lagi 1 menit lagi buat saran fix.'
-        : 'Gak ada masalah krusial (atau data Lighthouse gak tersedia).'}
+        ? 'Lighthouse lagi rate-limited — coba lagi 1 menit lagi buat saran fix. Pasang API key Google di halaman awal biar gak kejadian.'
+        : r._errors.pageSpeed
+          ? 'Lighthouse gak bisa diakses sekarang — coba lagi nanti ya.'
+          : 'Gak ada masalah krusial (atau data Lighthouse gak tersedia).'}
     </li>`;
   } else {
     $('#recList').innerHTML = recs.map((rec, i) => `
