@@ -1,1437 +1,1184 @@
 <!DOCTYPE html>
-<html lang="id" class="light">
+<html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GAMON — Audit Performa, Server & UX Website</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<script>
-  tailwind.config = {
-    darkMode: 'class',
-    theme: {
-      extend: {
-        colors: {
-          accent: '#0071E3',
-          surface: {
-            light: 'rgba(255,255,255,0.80)',
-            dark: 'rgba(24,24,26,0.80)'
-          }
-        },
-        fontFamily: {
-          sans: ['-apple-system', 'BlinkMacSystemFont', 'Inter', 'Segoe UI', 'sans-serif'],
-          mono: ['ui-monospace', 'SF Mono', 'Menlo', 'monospace']
-        },
-        borderRadius: {
-          '2xl': '1.25rem',
-          '3xl': '1.75rem'
-        }
-      }
-    }
-  }
-</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>GAMON — Audit Website</title>
+<script>document.documentElement.classList.add('js')</script>
 <style>
-  :root { color-scheme: light; }
-  .dark { color-scheme: dark; }
-
-  html { scroll-behavior: smooth; }
-
-  body {
-    font-optical-sizing: auto;
-    -webkit-font-smoothing: antialiased;
-    text-rendering: optimizeLegibility;
+/* ═══════════ TOKENS — tema ikut sistem ═══════════ */
+:root{
+  color-scheme:light dark;
+  --bg:#F5F5F7; --card:#FFFFFF; --text:#1D1D1F; --text2:#6E6E73;
+  --line:rgba(0,0,0,.10); --line2:rgba(0,0,0,.22);
+  --accent:#0071E3; --acc-t:#0066CC; --acc-soft:rgba(0,113,227,.16);
+  --good:#1E7B34; --mid:#A15C00; --bad:#C4262E;
+  --good-f:#34C759; --mid-f:#FF9F0A; --bad-f:#FF3B30;
+  --good-bg:rgba(48,209,88,.16); --mid-bg:rgba(255,159,10,.16); --bad-bg:rgba(255,69,58,.14);
+  --sk:rgba(0,0,0,.07); --sk-hi:rgba(255,255,255,.6);
+  --bar:rgba(245,245,247,.80);
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0C0C0E; --card:#18181A; --text:#F5F5F7; --text2:#A1A1A6;
+    --line:rgba(255,255,255,.10); --line2:rgba(255,255,255,.28);
+    --acc-t:#4DA3FF; --acc-soft:rgba(77,163,255,.18);
+    --good:#30D158; --mid:#FF9F0A; --bad:#FF453A;
+    --good-f:#30D158; --mid-f:#FF9F0A; --bad-f:#FF453A;
+    --good-bg:rgba(48,209,88,.15); --mid-bg:rgba(255,159,10,.16); --bad-bg:rgba(255,69,58,.16);
+    --sk:rgba(255,255,255,.09); --sk-hi:rgba(255,255,255,.12);
+    --bar:rgba(12,12,14,.74);
   }
+}
 
-  /* Display type — tight tracking, tight leading (Apple) */
-  .display {
-    letter-spacing: -0.03em;
-    line-height: 1.05;
-    font-weight: 700;
-  }
-  .display-sm {
-    letter-spacing: -0.02em;
-    line-height: 1.15;
-    font-weight: 600;
-  }
+/* ═══════════ BASE ═══════════ */
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.5 var(--font);
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;min-height:100vh;display:flex;flex-direction:column}
+h1,h2,h3,p,dl,dd,dt,ol,ul,figure{margin:0;padding:0}
+ol,ul{list-style:none}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+a{color:var(--acc-t)}
+[hidden]{display:none!important}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.num{font-variant-numeric:tabular-nums}
+.mono{font-family:var(--mono);font-size:13px;overflow-wrap:anywhere}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:8px}
+.wrap{width:100%;max-width:1080px;margin:0 auto;padding:0 16px}
+@media (min-width:640px){.wrap{padding:0 24px}}
+main{flex:1}
+.cap{font-size:13px;line-height:1.45;color:var(--text2)}
+.cap.d{display:block;margin-top:2px}
+.c-good{color:var(--good)}.c-mid{color:var(--mid)}.c-bad{color:var(--bad)}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--text2)}
 
-  /* Press feedback — instant on pointer-down */
-  .press {
-    transition: transform 100ms ease-out, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
-    will-change: transform;
-  }
-  .press:active { transform: scale(0.97); }
-  .press:disabled { opacity: 0.5; pointer-events: none; }
+/* ═══════════ HEADER ═══════════ */
+.bar{position:sticky;top:0;z-index:30;background:var(--bar);
+  backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);
+  border-bottom:1px solid var(--line)}
+.bar .wrap{height:52px;display:flex;align-items:center}
+.logo{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:700;font-size:17px;letter-spacing:-.02em;color:var(--text);text-decoration:none}
+.logo i{width:24px;height:24px;border-radius:50%;background:var(--accent);display:grid;place-items:center}
+@media (prefers-reduced-transparency:reduce){.bar,.dock{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}}
 
-  /* Glass surfaces */
-  .glass {
-    background: rgba(255,255,255,0.80);
-    backdrop-filter: blur(24px) saturate(180%);
-    -webkit-backdrop-filter: blur(24px) saturate(180%);
-    border: 1px solid rgba(0,0,0,0.05);
-    box-shadow: 0 1px 2px rgba(0,0,0,0.04), 0 8px 24px -12px rgba(0,0,0,0.08);
-  }
-  .dark .glass {
-    background: rgba(24,24,26,0.80);
-    border-color: rgba(255,255,255,0.10);
-    box-shadow: 0 1px 2px rgba(0,0,0,0.4), 0 8px 24px -12px rgba(0,0,0,0.5);
-  }
-  .card {
-    background: rgba(255,255,255,0.80);
-    backdrop-filter: blur(20px) saturate(180%);
-    -webkit-backdrop-filter: blur(20px) saturate(180%);
-    border: 1px solid rgba(0,0,0,0.05);
-    box-shadow: 0 1px 2px rgba(0,0,0,0.04), 0 12px 32px -16px rgba(0,0,0,0.10);
-    transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 300ms ease;
-  }
-  .dark .card {
-    background: rgba(24,24,26,0.80);
-    border-color: rgba(255,255,255,0.10);
-    box-shadow: 0 1px 2px rgba(0,0,0,0.4), 0 12px 32px -16px rgba(0,0,0,0.55);
-  }
-  .card:hover { box-shadow: 0 2px 4px rgba(0,0,0,0.05), 0 20px 40px -20px rgba(0,0,0,0.14); }
-  .dark .card:hover { box-shadow: 0 2px 4px rgba(0,0,0,0.4), 0 20px 40px -20px rgba(0,0,0,0.65); }
+/* ═══════════ TOMBOL ═══════════ */
+.btn,.btn2,.chip,.pbtn{transition:transform .1s ease-out,background-color .15s ease,border-color .15s ease}
+.btn:active,.btn2:active,.chip:active,.pbtn:active{transform:scale(.97)}
+.btn{min-height:52px;padding:0 24px;border-radius:14px;border:0;background:var(--accent);color:#fff;font-weight:600;font-size:17px}
+.btn2{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line2);background:transparent;font-weight:600;font-size:15px}
+.pbtn{min-height:44px;padding:0 20px;border-radius:999px;border:1px solid var(--line2);background:var(--card);font-weight:600;font-size:14px}
+.lnk{background:none;border:0;color:var(--acc-t);font-weight:500;padding:0 8px;min-height:44px;display:inline-flex;align-items:center}
+.chip{background:none;border:0;color:var(--acc-t);font-weight:500;min-height:44px;padding:0 12px;border-radius:12px}
+@media (hover:hover){
+  .btn:hover{filter:brightness(1.08)}.btn2:hover,.pbtn:hover{border-color:var(--accent)}
+  .lnk:hover,.chip:hover{text-decoration:underline}
+}
 
-  /* Entry — materialize, not just fade */
-  .reveal {
-    opacity: 0;
-    transform: translateY(16px) scale(0.985);
-    transition: opacity 500ms cubic-bezier(0.22, 1, 0.36, 1), transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  .reveal.in {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+/* ═══════════ HERO + FORM (selalu di atas) ═══════════ */
+.hero{text-align:center;padding:clamp(40px,9vh,88px) 0 24px}
+.hero.compact{padding:24px 0 8px}
+h1{font-size:clamp(2.5rem,7vw,4.5rem);line-height:1.05;letter-spacing:-.03em;font-weight:700;text-wrap:balance}
+h1 .acc{color:var(--acc-t)}
+.sub{margin-top:16px;font-size:clamp(1.0625rem,2.4vw,1.3125rem);color:var(--text2)}
+#form{display:grid;gap:12px;max-width:560px;margin:32px auto 0}
+.hero.compact #form{margin-top:0;max-width:640px}
+#url{height:56px;padding:0 18px;font-size:17px;border-radius:14px;border:1px solid var(--line2);background:var(--card);width:100%;min-width:0}
+#url::placeholder{color:var(--text2)}
+#url:focus-visible{outline-offset:0;border-color:var(--accent)}
+#go{width:100%}
+@media (min-width:640px){#form{grid-template-columns:1fr auto}#go{width:auto;min-height:56px;padding:0 28px}}
+.ierr{margin-top:12px;font-size:15px;font-weight:500;color:var(--bad)}
+.try{margin-top:8px;color:var(--text2);font-size:15px}
+.hero.compact .ht,.hero.compact .try{display:none}
 
-  /* Score ring */
-  .ring-track { stroke: rgba(0,0,0,0.06); }
-  .dark .ring-track { stroke: rgba(255,255,255,0.10); }
-  .ring-bar {
-    transition: stroke-dashoffset 900ms cubic-bezier(0.22, 1, 0.36, 1);
-    transform: rotate(-90deg);
-    transform-origin: 50% 50%;
-  }
+/* ═══════════ INTRO (beranda) ═══════════ */
+.blk{padding:72px 0}
+.kick{display:inline-flex;align-items:center;gap:10px;font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--acc-t)}
+.kick::before{content:"";width:28px;height:2px;background:currentColor;border-radius:2px}
+.big{font-size:clamp(2rem,5.4vw,3.75rem);line-height:1.06;letter-spacing:-.035em;font-weight:700;margin-top:14px;text-wrap:balance}
+.huge{font-size:clamp(2.5rem,9vw,6rem);line-height:1;letter-spacing:-.045em;font-weight:800;text-wrap:balance}
+.hl{background:linear-gradient(transparent 62%,var(--acc-soft) 62%);padding:0 .08em}
+.out{color:transparent;-webkit-text-stroke:2px var(--acc-t)}
+.it{font-style:italic;font-weight:600;letter-spacing:-.02em}
+.lead{font-size:clamp(1.0625rem,2.2vw,1.375rem);line-height:1.45;color:var(--text2);max-width:34ch}
+.lead b{color:var(--text);font-weight:600}
 
-  /* Progress steps */
-  .step-dot {
-    transition: background-color 300ms ease, transform 300ms cubic-bezier(0.34, 1.4, 0.64, 1);
-  }
-  .step-dot.active { transform: scale(1.25); }
-  .step-dot.done { transform: scale(1); }
+/* reveal saat scroll (hanya kalau JS hidup, hanya bagian bawah lipatan) */
+.js .rv{opacity:0;transform:translateY(24px);transition:opacity .6s cubic-bezier(.22,1,.36,1),transform .6s cubic-bezier(.22,1,.36,1)}
+.js .rv.seen{opacity:1;transform:none}
+.js .rv .st{opacity:0;transform:translateY(18px);transition:opacity .55s cubic-bezier(.22,1,.36,1),transform .55s cubic-bezier(.22,1,.36,1);transition-delay:calc(var(--d,0)*90ms)}
+.js .rv.seen .st{opacity:1;transform:none}
+/* animasi loop hanya jalan saat terlihat */
+[data-io],[data-io] *,[data-io] *::before,[data-io] *::after{animation-play-state:paused}
+[data-io].live,[data-io].live *,[data-io].live *::before,[data-io].live *::after{animation-play-state:running}
 
-  .progress-shimmer {
-    background: linear-gradient(90deg, #0071E3 0%, #34C1FF 50%, #0071E3 100%);
-    background-size: 200% 100%;
-    animation: shimmer 1.6s linear infinite;
-  }
-  @keyframes shimmer {
-    0% { background-position: 200% 0; }
-    100% { background-position: -200% 0; }
-  }
+/* marquee */
+.mq{overflow:hidden;border-block:1px solid var(--line);padding:14px 0;margin-top:24px}
+.mq-in{display:flex;gap:36px;width:max-content;animation:mq 34s linear infinite}
+.mq-in span{font-size:clamp(1.25rem,3vw,2rem);font-weight:800;letter-spacing:-.03em;color:transparent;-webkit-text-stroke:1px var(--text2);white-space:nowrap}
+.mq-in span.f{color:var(--text);-webkit-text-stroke:0}
+@keyframes mq{to{transform:translateX(-50%)}}
 
-  /* Toast */
-  .toast-in {
-    animation: toastIn 400ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  }
-  @keyframes toastIn {
-    from { opacity: 0; transform: translateY(12px) scale(0.96); }
-    to { opacity: 1; transform: translateY(0) scale(1); }
-  }
+/* Website apa ini */
+.what{display:grid;gap:32px;margin-top:28px;align-items:center}
+@media (min-width:800px){.what{grid-template-columns:1fr 1fr;gap:56px}}
+.pulse{background:var(--card);border:1px solid var(--line);border-radius:28px;padding:24px;position:relative}
+.pulse svg{display:block;width:100%;height:auto}
+.ecg-b{fill:none;stroke:var(--line2);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.ecg{fill:none;stroke:var(--accent);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:100;stroke-dashoffset:0;animation:draw 3.2s ease-in-out infinite}
+@keyframes draw{0%{stroke-dashoffset:100;opacity:1}55%{stroke-dashoffset:0;opacity:1}90%{opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+.chips3{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chips3 span{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 14px;border-radius:999px;background:var(--bg);font-size:14px;font-weight:600;animation:tick 4.8s ease-in-out infinite;animation-delay:calc(var(--i)*.7s)}
+.chips3 span::before{content:"";width:16px;height:16px;border-radius:50%;background:var(--good-f) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 8.5l2.3 2.3 4.7-5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat}
+@keyframes tick{0%,6%{opacity:.35}16%,88%{opacity:1}100%{opacity:.35}}
+.tagi{position:absolute;top:12px;right:16px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--text2)}
 
-  /* Reduced motion — gentler equivalents */
-  @media (prefers-reduced-motion: reduce) {
-    html { scroll-behavior: auto; }
-    .reveal { transition: opacity 200ms ease; transform: none; }
-    .reveal.in { transform: none; }
-    .press { transition: none; }
-    .press:active { transform: none; }
-    .ring-bar { transition: none; }
-    .progress-shimmer { animation: none; }
-    .toast-in { animation: none; }
-    .step-dot.active { transform: none; }
-    * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
-  }
+/* Cara kerja */
+.steps{display:grid;gap:16px;margin-top:40px}
+@media (min-width:800px){.steps{grid-template-columns:repeat(3,1fr)}}
+.stp{position:relative;background:var(--card);border:1px solid var(--line);border-radius:28px;padding:24px;overflow:hidden}
+.no{position:absolute;top:-6px;right:14px;font-size:7rem;font-weight:800;line-height:1;letter-spacing:-.05em;color:transparent;-webkit-text-stroke:2px var(--acc-t);opacity:.55;pointer-events:none}
+.ic{height:116px;display:flex;align-items:center;margin-bottom:12px}
+.stp h3{font-size:20px;letter-spacing:-.02em;font-weight:700}
+.stp p{margin-top:6px;color:var(--text2);font-size:15px}
+.mini-in{display:flex;align-items:center;height:48px;width:100%;max-width:220px;padding:0 14px;border:1px solid var(--line2);border-radius:12px;background:var(--bg);font-size:16px}
+.typed{display:inline-block;white-space:nowrap;overflow:hidden;clip-path:inset(0 100% 0 0);animation:type 4s steps(10) infinite}
+@keyframes type{0%{clip-path:inset(0 100% 0 0)}55%,100%{clip-path:inset(0 0 0 0)}}
+.caret{width:2px;height:20px;background:var(--accent);margin-left:2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.ck{display:grid;gap:6px;width:100%}
+.ck div{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;animation:ckrow 5.5s ease-in-out infinite;animation-delay:calc(var(--i)*.55s)}
+.ck i{width:16px;height:16px;border-radius:50%;border:2px solid var(--line2);flex:none;background:var(--good-f) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 8.5l2.3 2.3 4.7-5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat;border-color:var(--good-f)}
+@keyframes ckrow{0%,5%{opacity:.35}14%,86%{opacity:1}100%{opacity:.35}}
+.bars{display:flex;align-items:flex-end;gap:10px;height:96px}
+.bars i{display:block;width:26px;border-radius:8px 8px 4px 4px;background:var(--accent);transform-origin:bottom;animation:rise 3.4s cubic-bezier(.22,1,.36,1) infinite;animation-delay:calc(var(--i)*.18s)}
+.bars i:nth-child(2n){background:var(--good-f)}
+@keyframes rise{0%{transform:scaleY(.12)}35%,80%{transform:scaleY(1)}100%{transform:scaleY(.12)}}
 
-  @media (prefers-reduced-transparency: reduce) {
-    .glass, .card {
-      background: #ffffff;
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
-    }
-    .dark .glass, .dark .card { background: #18181a; }
-  }
+/* diagram arsitektur (HTML/CSS biar tetap terbaca di HP) */
+.flow{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:28px;padding:24px;display:grid;gap:12px;align-items:center;justify-items:center;text-align:center}
+@media (min-width:800px){.flow{grid-template-columns:auto 56px auto 56px 1fr;gap:0 4px;justify-items:stretch}}
+.fn{border:1px solid var(--line2);border-radius:18px;padding:14px 18px;font-weight:700;font-size:16px;background:var(--bg)}
+.fn small{display:block;font-weight:400;font-size:13px;color:var(--text2)}
+.fn.br{background:var(--accent);border-color:var(--accent);color:#fff}
+.fn.br small{color:rgba(255,255,255,.85)}
+.fl{width:2px;height:28px;background:repeating-linear-gradient(180deg,var(--accent) 0 6px,transparent 6px 12px);background-size:2px 12px;animation:flowv .7s linear infinite}
+@keyframes flowv{to{background-position:0 12px}}
+@media (min-width:800px){.fl{width:100%;height:2px;background:repeating-linear-gradient(90deg,var(--accent) 0 6px,transparent 6px 12px);background-size:12px 2px;animation:flowh .7s linear infinite}@keyframes flowh{to{background-position:12px 0}}}
+.fprov{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+.fprov span{border:1px solid var(--line2);border-radius:14px;padding:10px 12px;font-size:14px;font-weight:600;background:var(--bg)}
+.flow-cap{grid-column:1/-1;margin-top:8px}
 
-  /* ═══ Print / Export PDF — ONE page, follows active light/dark theme ═══ */
-  @media print {
-    @page { margin: 10mm; }
+/* Bento benefit */
+.bento{display:grid;gap:16px;margin-top:40px}
+@media (min-width:640px){.bento{grid-template-columns:repeat(2,1fr)}.bt.w2{grid-column:span 2}}
+@media (min-width:960px){.bento{grid-template-columns:repeat(6,1fr)}.bt.s2{grid-column:span 2}.bt.s4{grid-column:span 4}.bt.s3{grid-column:span 3}.bt.w2{grid-column:span 6}}
+.bt{position:relative;background:var(--card);border:1px solid var(--line);border-radius:28px;padding:24px;overflow:hidden;min-height:220px;display:flex;flex-direction:column;justify-content:flex-end}
+.bt h3{font-size:22px;letter-spacing:-.025em;font-weight:700;line-height:1.15}
+.bt p{margin-top:6px;color:var(--text2);font-size:15px}
+.bt.acc{background:var(--accent);border-color:var(--accent);color:#fff}
+.bt.acc p{color:rgba(255,255,255,.88)}
+.bt.inv{background:var(--text);border-color:var(--text);color:var(--bg)}
+.bt.inv p{color:var(--bg);opacity:.8}
+.bt.inv a{color:inherit;font-weight:600}
+.zero{position:absolute;top:-10px;left:18px;font-size:9.5rem;font-weight:800;line-height:1;letter-spacing:-.06em;color:transparent;-webkit-text-stroke:3px rgba(255,255,255,.9)}
+.vis{margin-bottom:auto;width:100%}
+.cmp{display:grid;gap:10px;margin-bottom:20px}
+.cmp div{display:grid;grid-template-columns:72px 1fr;gap:12px;align-items:center;font-size:14px;font-weight:600}
+.cmp i{display:block;height:14px;border-radius:7px;background:var(--accent);transform-origin:left;animation:grow 3.6s cubic-bezier(.22,1,.36,1) infinite}
+.cmp div:nth-child(2) i{background:var(--good-f);animation-delay:.3s}
+@keyframes grow{0%{transform:scaleX(.05)}40%,85%{transform:scaleX(1)}100%{transform:scaleX(.05)}}
+.cmp .a{width:78%}.cmp .b{width:46%}
+.fxl{display:grid;gap:10px;margin-bottom:20px}
+.fxl div{display:flex;align-items:center;gap:12px;animation:rowin 5s ease-in-out infinite;animation-delay:calc(var(--i)*.5s)}
+.fxl b{width:26px;height:26px;border-radius:50%;background:var(--acc-soft);color:var(--acc-t);display:grid;place-items:center;font-size:13px;flex:none}
+.fxl i{display:block;height:12px;border-radius:6px;background:var(--sk)}
+@keyframes rowin{0%,6%{opacity:0;transform:translateX(-10px)}20%,85%{opacity:1;transform:none}100%{opacity:0}}
+.lock{position:relative;width:72px;height:72px;margin-bottom:20px;display:grid;place-items:center}
+.lock .rip{position:absolute;inset:0;border-radius:50%;border:2px solid var(--accent);animation:rip 2.8s ease-out infinite;opacity:0}
+.lock .rip:nth-child(2){animation-delay:1.4s}
+@keyframes rip{0%{transform:scale(.55);opacity:.55}100%{transform:scale(1.6);opacity:0}}
+.cta{text-align:center;padding:48px 0 96px}
+.cta .btn{margin-top:28px;min-width:220px}
 
-    /* force browser to actually paint backgrounds (else dark theme → white paper) */
-    html, body, body *, body *::before, body *::after {
-      -webkit-print-color-adjust: exact !important;
-      print-color-adjust: exact !important;
-    }
+/* ═══════════ LAPORAN (gaya kartu gelap) ═══════════ */
+#report{padding:16px 0 64px}
+.rh{display:flex;flex-wrap:wrap;gap:16px 24px;justify-content:space-between;align-items:flex-start;padding:16px 0 24px;border-bottom:1px solid var(--line)}
+#rDomain{font-size:clamp(1.75rem,4vw,2.5rem);letter-spacing:-.03em;font-weight:700;line-height:1.1;margin-top:8px;overflow-wrap:anywhere;outline:none}
+.rh .cap{margin-top:4px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:inline-flex;padding:3px;border-radius:999px;background:var(--sk)}
+.seg button{min-height:44px;padding:0 18px;border-radius:999px;border:0;background:transparent;color:var(--text2);font-weight:600;font-size:14px;transition:background-color .15s ease,color .15s ease}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:24px;min-width:0}
+.card h3{font-size:20px;letter-spacing:-.02em;font-weight:700}
+.card .sb{margin-top:4px;color:var(--text2);font-size:14px}
+.r1,.r2{display:grid;gap:16px;margin-top:16px}
+.r1{margin-top:24px}
+@media (min-width:900px){.r1{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}.r2{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-    /* hide chrome so only the report prints */
-    header, #auditForm, #progressSection, #idleSection, #toast,
-    #btnExport, #btnPdf, footer, .no-print { display: none !important; }
+/* overall */
+.ov{display:flex;align-items:center;gap:20px;flex-wrap:wrap;height:100%}
+.ring{position:relative;width:132px;height:132px;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.rt{fill:none;stroke:var(--sk);stroke-width:10}
+.rb{fill:none;stroke-width:10;stroke-linecap:round}
+.rn{position:absolute;inset:0;display:grid;place-content:center;text-align:center;line-height:1}
+.rn b{font-size:2.75rem;font-weight:700;letter-spacing:-.04em}
+.rn span{font-size:12px;color:var(--text2);margin-top:2px}
+.ovt{flex:1;min-width:150px}
+.ovh{font-size:18px;font-weight:700;letter-spacing:-.02em;line-height:1.25}
+.ovt .cap{margin-top:8px}
 
-    main { max-width: 100% !important; padding: 0 !important; }
+/* tiga pilar */
+.pil{display:grid}
+.pil>div{min-width:0}
+@media (min-width:720px){.pil{grid-template-columns:repeat(3,1fr)}.pil>div{padding:0 24px;border-left:1px solid var(--line)}.pil>div:first-child{padding-left:0;border-left:0}.pil>div:last-child{padding-right:0}}
+@media (max-width:719px){.pil>div{padding:20px 0;border-top:1px solid var(--line)}.pil>div:first-child{padding-top:0;border-top:0}.pil>div:last-child{padding-bottom:0}}
+.ps{font-size:2.75rem;font-weight:700;letter-spacing:-.035em;line-height:1;margin:16px 0 12px}
+.pl{margin-top:12px;font-size:13px;line-height:1.5;color:var(--text2)}
+.pl b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+.pill{display:inline-flex;align-items:center;min-height:26px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600;background:var(--sk);color:var(--text2);margin:0 4px 4px 0}
+.pill.good{background:var(--good-bg);color:var(--good)}.pill.mid{background:var(--mid-bg);color:var(--mid)}.pill.bad{background:var(--bad-bg);color:var(--bad)}
 
-    /* compact hero: keep a small title, drop decorative bits */
-    main > section:first-child { padding: 0 0 6px !important; }
-    main > section:first-child .inline-flex { display: none !important; }
-    main > section:first-child h1 { font-size: 22px !important; margin: 0 !important; }
-    main > section:first-child > p { display: none !important; }
+/* server & hosting */
+.kv{margin-top:16px}
+.sr{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:12px 0;border-top:1px solid var(--line)}
+.sr dt{color:var(--text2);font-size:14px;flex:none}
+.sr dd{min-width:0;text-align:right;font-weight:600;font-size:14px;overflow-wrap:anywhere}
+.sr dd .cap{font-weight:400}
+.ssl{margin-top:16px;border:1px solid var(--line);border-radius:18px;padding:16px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.ssl .ssn{font-weight:700;font-size:16px;margin-top:4px}
+#cdnBox{margin-top:16px}#cdnBox:empty{display:none}
+.note{margin-top:16px;border:1px solid var(--line);border-radius:14px;padding:12px 16px;font-size:13px;color:var(--text2)}
 
-    /* results: squeeze to a single page */
-    #resultsSection {
-      display: block !important;
-      padding-bottom: 0 !important;
-      zoom: 0.72;
-    }
-    #resultsSection > .grid { gap: 8px !important; margin-top: 0 !important; }
+/* CWV + fix */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:12px;margin-top:16px}
+.tile{border:1px solid var(--line);border-radius:16px;padding:14px}
+.tv{font-size:1.5rem;font-weight:600;letter-spacing:-.02em;line-height:1.2;margin:8px 0 4px}
+.tn{margin-top:12px}
+.fxh{margin-top:24px}
+.fx{display:grid;grid-template-columns:28px 1fr;gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+.fx:first-child{margin-top:8px}
+.fx .n{font-size:15px;color:var(--text2);font-variant-numeric:tabular-nums}
+.fx .t{font-size:15px;line-height:1.4}
+.err p+p{margin-top:4px}.err .acts{margin-top:12px}
 
-    .card, .glass {
-      backdrop-filter: none !important;
-      -webkit-backdrop-filter: none !important;
-      box-shadow: none !important;
-      border: 1px solid rgba(127, 127, 127, 0.35) !important;
-      break-inside: avoid;
-    }
-    #resultsSection .card { padding: 12px !important; }
+/* skeleton */
+.sk{display:block;position:relative;overflow:hidden;height:1em;border-radius:6px;background:var(--sk)}
+.sk::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,var(--sk-hi),transparent);animation:sh 1.7s ease-in-out infinite}
+@keyframes sh{to{transform:translateX(100%)}}
+.fade{animation:fin .18s ease-out}
+@keyframes fin{from{opacity:0}to{opacity:1}}
 
-    /* smaller score rings so 3 cards fit a row */
-    #resultsSection svg[width="128"] { width: 84px; height: 84px; }
-    #resultsSection .relative.my-4 { margin-top: 8px !important; margin-bottom: 8px !important; }
+/* dock HP */
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;gap:12px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));
+  background:var(--bar);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);border-top:1px solid var(--line)}
+.dock .btn,.dock .btn2{flex:1;min-height:52px;padding:0 12px}
+@media (min-width:720px){.dock{display:none!important}}
+@media (max-width:719px){.hide-m{display:none!important}body.has-dock .foot{padding-bottom:calc(96px + env(safe-area-inset-bottom))}}
 
-    .reveal { opacity: 1 !important; transform: none !important; }
-    #auditMeta { margin-top: 8px !important; }
+/* footer */
+.foot{padding-top:32px;padding-bottom:32px;font-size:13px;color:var(--text2);display:grid;gap:4px;text-align:center}
+.foot .lnk{font-size:13px}
 
-    /* ── re-assert ACTIVE theme explicitly (print preview often drops it) ── */
-    /* LIGHT */
-    html.light body, body.light { background: #f4f4f5 !important; color: #18181b !important; }
-    html.light .card, html.light .glass, body.light .card, body.light .glass {
-      background: rgba(255, 255, 255, 0.97) !important;
-    }
+/* dialog */
+dialog{border:0;border-radius:20px;padding:24px;width:min(420px,calc(100vw - 32px));background:var(--card);color:var(--text)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog[open]{animation:fin .2s ease-out}
+dialog h2{font-size:20px;letter-spacing:-.02em;margin-bottom:8px}
+dialog p+p,dialog .cap{margin-top:8px}
+dialog input{width:100%;height:48px;margin-top:16px;padding:0 14px;border-radius:12px;border:1px solid var(--line2);background:var(--bg);font-size:16px;font-family:var(--mono)}
+dialog .acts{margin-top:16px}
+.stack{display:grid;gap:10px;margin-top:16px}.stack .btn,.stack .btn2{width:100%}
+@media (max-width:639px){dialog.sheet{margin:auto 0 0;width:100%;max-width:none;border-radius:20px 20px 0 0;padding-bottom:calc(24px + env(safe-area-inset-bottom))}}
 
-    /* DARK */
-    html.dark body, body.dark { background: #09090b !important; color: #fafafa !important; }
-    html.dark .card, html.dark .glass, body.dark .card, body.dark .glass {
-      background: rgba(39, 39, 42, 0.97) !important; /* solid enough to print, zinc-800-ish */
-    }
-    html.dark #auditMeta, body.dark #auditMeta { color: #a1a1aa !important; }
-    html.dark .text-zinc-900, body.dark .text-zinc-900 { color: #fafafa !important; }
-  }
+/* preferensi gerak */
+@media (prefers-reduced-motion:reduce){
+  .sk::after{display:none}
+  .btn:active,.btn2:active,.chip:active,.pbtn:active{transform:none}
+  .fade,dialog[open]{animation-duration:.01ms}
+  .js .rv,.js .rv .st{opacity:1;transform:none;transition:none}
+  [data-io] *,[data-io] *::before,[data-io] *::after,.mq-in{animation:none!important}
+  .mq-in{width:auto;flex-wrap:wrap;gap:8px 24px}
+  .ecg{stroke-dashoffset:0}
+}
 
-  ::selection { background: rgba(0,113,227,0.25); }
-
-  /* Scrollbar */
-  ::-webkit-scrollbar { width: 8px; height: 8px; }
-  ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.15); border-radius: 8px; }
-  .dark ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); }
+/* print / PDF */
+@media print{
+  @page{margin:12mm}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  :root{--bg:#fff;--card:#fff;--text:#1D1D1F;--text2:#555;--line:#ccc;--sk:#eee;--good:#1E7B34;--mid:#A15C00;--bad:#C4262E}
+  body{background:#fff;display:block}
+  .bar,.hero,#intro,.dock,.acts,.foot,.lnk,dialog,.hide-m{display:none!important}
+  .r1,.r2{display:block}.card{margin-top:12px;break-inside:avoid}
+}
 </style>
 </head>
-<body class="bg-zinc-100 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 min-h-screen font-sans antialiased touch-manipulation">
+<body>
 
-<!-- ═══════════ NAV — translucent chrome ═══════════ -->
-<header class="sticky top-0 z-50 glass border-b border-black/5 dark:border-white/10">
-  <div class="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
-    <a href="#" class="flex items-center gap-2 shrink-0 press rounded-full px-2 py-1 -ml-2" aria-label="Beranda GAMON">
-      <span class="w-7 h-7 rounded-full bg-accent flex items-center justify-center">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-9 4 18 3-9h4"/></svg>
-      </span>
-      <span class="display-sm text-[15px] tracking-tight">GAMON</span>
+<header class="bar">
+  <div class="wrap">
+    <a class="logo" href="#" data-act="home" aria-label="GAMON, kembali ke beranda">
+      <i aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-9 4 18 3-9h4"/></svg></i>
+      GAMON
     </a>
-
-    <div class="flex items-center gap-1.5">
-      <!-- Export (appears after audit) -->
-      <button id="btnExport" type="button"
-        class="hidden press items-center gap-1.5 px-3 py-1.5 rounded-full text-[13px] font-medium bg-accent text-white hover:bg-blue-600">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        <span class="hidden sm:inline">Export JSON</span>
-      </button>
-
-      <!-- Export PDF (appears after audit) -->
-      <button id="btnPdf" type="button"
-        class="hidden press items-center gap-1.5 px-3 py-1.5 rounded-full text-[13px] font-medium bg-white/70 dark:bg-white/10 border border-black/5 dark:border-white/10 hover:border-accent/40 hover:text-accent">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-        <span class="hidden sm:inline">PDF</span>
-      </button>
-
-      <!-- GitHub -->
-      <a href="https://github.com/abyfromheaven/GAMON" target="_blank" rel="noopener"
-        class="press p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10" aria-label="GitHub repository">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.5-1.4-1.3-1.8-1.3-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.5.4.9 1 .9 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3"/></svg>
-      </a>
-
-      <!-- Theme toggle -->
-      <button id="btnTheme" type="button"
-        class="press p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10"
-        aria-label="Toggle dark mode">
-        <svg id="iconSun" class="hidden dark:block" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-        <svg id="iconMoon" class="block dark:hidden" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
-      </button>
-    </div>
   </div>
 </header>
 
-<main class="max-w-6xl mx-auto px-4 sm:px-6">
+<main id="main" class="wrap">
 
-  <!-- ═══════════ HERO ═══════════ -->
-  <section class="pt-16 sm:pt-24 pb-10 sm:pb-14 text-center">
-    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[12px] font-medium tracking-wide bg-accent/10 text-accent dark:bg-accent/15 dark:text-blue-400 mb-6 reveal">
-      <span class="w-1.5 h-1.5 rounded-full bg-accent animate-pulse"></span>
-      On-Demand · Zero Quota · Gak Perlu Login
+  <!-- ═══════════ HERO + INPUT: selalu di atas ═══════════ -->
+  <section class="hero" id="hero">
+    <div class="ht">
+      <h1>Website lo lemot?<br><span class="acc">Sekali klik keliatan.</span></h1>
+      <p class="sub">Kecepatan, server, dan UX. Tanpa login.</p>
     </div>
-
-    <h1 class="display text-[clamp(2.5rem,7vw,4.5rem)] reveal" style="transition-delay:60ms">
-      Website lo lemot?<br>
-      <span class="text-accent">Sekali klik keliatan.</span>
-    </h1>
-
-    <p class="mt-5 text-[17px] sm:text-[19px] leading-relaxed text-zinc-500 dark:text-zinc-400 max-w-xl mx-auto reveal" style="transition-delay:120ms">
-      Audit performance, server health &amp; UX — langsung dari browser lo.
-      Gak signup, gak kuota, gak ribet.
-    </p>
-
-    <!-- Pill search bar -->
-    <form id="auditForm" class="mt-9 max-w-2xl mx-auto reveal" style="transition-delay:180ms" autocomplete="off">
-      <div class="glass rounded-full p-1.5 flex items-center gap-2 shadow-lg">
-        <span class="pl-3 text-zinc-400 dark:text-zinc-500 shrink-0" aria-hidden="true">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-        </span>
-        <input id="urlInput" type="text" inputmode="url" spellcheck="false"
-          placeholder="Tempel URL atau domain — misal vercel.app"
-          class="flex-1 bg-transparent outline-none text-base py-2.5 placeholder:text-zinc-400 dark:placeholder:text-zinc-600 min-w-0"
-          aria-label="URL website yang mau diaudit">
-        <button id="btnAudit" type="submit"
-          class="press shrink-0 px-5 sm:px-6 py-2.5 rounded-full bg-accent text-white text-[14px] font-semibold hover:bg-blue-600 shadow-sm">
-          <span id="btnAuditLabel">Mulai Pantau</span>
-        </button>
-      </div>
-      <p id="inputError" class="hidden mt-3 text-[13px] text-rose-600 dark:text-rose-400 font-medium" role="alert"></p>
+    <form id="form" novalidate autocomplete="off">
+      <label class="vh" for="url">URL website yang mau dicek</label>
+      <input id="url" type="text" inputmode="url" enterkeyhint="go" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="Tempel URL atau domain">
+      <button class="btn" type="submit" id="go">Cek sekarang</button>
     </form>
-
-    <!-- Quick chips -->
-    <div class="mt-5 flex flex-wrap items-center justify-center gap-2 reveal" style="transition-delay:240ms">
-      <span class="text-[12px] text-zinc-400 dark:text-zinc-500 mr-1">Coba:</span>
-      <button type="button" class="chip press px-3.5 py-2 sm:py-1.5 rounded-full text-[13px] font-medium bg-white/70 dark:bg-white/10 border border-black/5 dark:border-white/10 hover:border-accent/40 hover:text-accent" data-url="google.com">google.com</button>
-      <button type="button" class="chip press px-3.5 py-2 sm:py-1.5 rounded-full text-[13px] font-medium bg-white/70 dark:bg-white/10 border border-black/5 dark:border-white/10 hover:border-accent/40 hover:text-accent" data-url="vercel.app">vercel.app</button>
-      <button type="button" class="chip press px-3.5 py-2 sm:py-1.5 rounded-full text-[13px] font-medium bg-white/70 dark:bg-white/10 border border-black/5 dark:border-white/10 hover:border-accent/40 hover:text-accent" data-url="github.com">github.com</button>
-    </div>
-
-    <!-- Optional Google API key (PageSpeed quota pribadi) -->
-    <details id="psKeyBox" class="no-print mt-6 max-w-md mx-auto text-left reveal" style="transition-delay:300ms">
-      <summary class="cursor-pointer select-none text-center text-[12px] text-zinc-400 dark:text-zinc-500 hover:text-accent">
-        Punya API key Google? Pasang di sini (opsional)
-      </summary>
-      <div class="mt-3 flex gap-2">
-        <input id="psKeyInput" type="password" autocomplete="off" spellcheck="false"
-          placeholder="AIza… (kuota PageSpeed pribadi lo)"
-          class="flex-1 min-w-0 text-base px-3.5 py-2 rounded-xl bg-white/70 dark:bg-white/10 border border-black/5 dark:border-white/10 outline-none focus:border-accent/40 text-[13px] font-mono placeholder:text-zinc-400 placeholder:font-sans">
-        <button id="psKeySave" type="button" class="press shrink-0 px-3.5 py-2 rounded-xl bg-white/70 dark:bg-white/10 border border-black/5 dark:border-white/10 text-[13px] font-medium hover:border-accent/40 hover:text-accent">Simpan</button>
-        <button id="psKeyClear" type="button" class="press shrink-0 px-3 py-2 rounded-xl bg-white/70 dark:bg-white/10 border border-black/5 dark:border-white/10 text-[13px] text-zinc-500 dark:text-zinc-400 hover:text-rose-500" aria-label="Hapus API key">✕</button>
-      </div>
-      <p id="psKeyStatus" class="mt-2 text-[12px] text-center text-zinc-400 dark:text-zinc-500">Belum ada key — pakai kuota anonim.</p>
-      <div class="mt-3 rounded-xl bg-zinc-50 dark:bg-white/5 border border-black/5 dark:border-white/10 p-3.5 text-[12px] leading-relaxed text-zinc-500 dark:text-zinc-400">
-        <p><b class="text-zinc-700 dark:text-zinc-200">Didapat dari mana?</b> <b class="text-zinc-700 dark:text-zinc-200">Google Cloud Console</b> — bukan Google AI Studio (itu buat Gemini) dan bukan Cloud Shell.</p>
-        <ol class="mt-1.5 ml-4 list-decimal space-y-1">
-          <li>Buka <a href="https://console.cloud.google.com/" target="_blank" rel="noopener" class="text-accent font-medium hover:underline">console.cloud.google.com</a> → bikin project baru (atau pilih yang ada).</li>
-          <li>Enable <a href="https://console.cloud.google.com/apis/library/pagespeedonline.googleapis.com" target="_blank" rel="noopener" class="text-accent font-medium hover:underline">PageSpeed Insights API</a> (klik <b>Enable</b>).</li>
-          <li>Masuk <b>APIs & Services → Credentials → Create credentials → API key</b>, lalu copy key-nya (awalan <span class="font-mono">AIza…</span>).</li>
-        </ol>
-        <p class="mt-2"><b class="text-zinc-700 dark:text-zinc-200">Dipake buat apa?</b> Nempel di panggilan PageSpeed Insights sebagai <span class="font-mono">&key=</span> — gantiin kuota anonim per-IP yang gampang habis (429), jadi audit HP + Desktop bisa jalan tanpa "L lagi rame". Cuma dikirim ke Google, disimpan lokal di browser lo.</p>
-      </div>
-    </details>
+    <p class="ierr" id="err" role="alert" hidden></p>
+    <p class="try">Coba:
+      <button type="button" class="chip" data-act="chip" data-u="vercel.app">vercel.app</button>
+      <button type="button" class="chip" data-act="chip" data-u="github.com">github.com</button>
+    </p>
   </section>
 
-  <!-- ═══════════ PROGRESS ═══════════ -->
-  <section id="progressSection" class="hidden max-w-2xl mx-auto pb-8" aria-live="polite">
-    <div class="card rounded-3xl p-6 sm:p-8">
-      <div class="flex items-center justify-between mb-1">
-        <p id="progressLabel" class="display-sm text-lg">Bentar ya…</p>
-        <span id="progressPct" class="font-mono text-sm text-zinc-400 dark:text-zinc-500">0%</span>
+  <!-- ═══════════ PENGENALAN: tampil di beranda, diganti laporan saat cek ═══════════ -->
+  <section id="intro" aria-label="Tentang GAMON">
+
+    <div class="mq" id="mq" data-io aria-hidden="true">
+      <div class="mq-in" id="mqIn">
+        <span>Kecepatan</span><span class="f">Server</span><span>SSL</span><span class="f">DNS</span><span>Core Web Vitals</span><span class="f">Aksesibilitas</span><span>Tanpa login</span><span class="f">Gratis</span>
       </div>
-      <div class="h-1.5 rounded-full bg-black/5 dark:bg-white/10 overflow-hidden mt-3">
-        <div id="progressBar" class="progress-shimmer h-full rounded-full transition-all duration-500" style="width: 4%"></div>
+    </div>
+
+    <!-- 1. Website apa ini? -->
+    <div class="blk rv" data-io>
+      <p class="kick">Website apa ini?</p>
+      <h2 class="big">Cek kesehatan website. <span class="hl">Satu klik</span>, tanpa ribet.</h2>
+      <div class="what">
+        <p class="lead">GAMON ngecek <b>kecepatan</b>, <b>server &amp; SSL</b>, dan <b>UX</b> website apa pun, lalu ngasih daftar fix yang paling berdampak.</p>
+        <figure class="pulse" aria-label="Ilustrasi: tiga sisi yang dicek GAMON">
+          <span class="tagi">Ilustrasi</span>
+          <svg viewBox="0 0 400 110" aria-hidden="true">
+            <path class="ecg-b" d="M0 60H110L130 60L150 18L175 100L195 40L212 60H400"/>
+            <path class="ecg" pathLength="100" d="M0 60H110L130 60L150 18L175 100L195 40L212 60H400"/>
+          </svg>
+          <div class="chips3"><span style="--i:0">Kecepatan</span><span style="--i:1">Server &amp; SSL</span><span style="--i:2">UX</span></div>
+        </figure>
       </div>
-      <ol id="stepList" class="mt-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-[12px] font-medium"></ol>
+    </div>
+
+    <!-- 2. Cara kerjanya -->
+    <div class="blk rv" data-io>
+      <p class="kick">Cara kerjanya</p>
+      <h2 class="big">Tiga langkah. <span class="out">Tanpa daftar.</span></h2>
+      <ol class="steps">
+        <li class="stp st" style="--d:0">
+          <span class="no" aria-hidden="true">1</span>
+          <div class="ic"><div class="mini-in" aria-hidden="true"><span class="typed">vercel.app</span><i class="caret"></i></div></div>
+          <h3>Tempel URL</h3>
+          <p>Domain atau link lengkap, bebas.</p>
+        </li>
+        <li class="stp st" style="--d:1">
+          <span class="no" aria-hidden="true">2</span>
+          <div class="ic"><div class="ck" aria-hidden="true"><div style="--i:0"><i></i>Respons</div><div style="--i:1"><i></i>DNS</div><div style="--i:2"><i></i>SSL</div><div style="--i:3"><i></i>Hosting</div><div style="--i:4"><i></i>Lighthouse</div></div></div>
+          <h3>GAMON ngecek 5 hal</h3>
+          <p>Jalan barengan, hasilnya muncul satu-satu.</p>
+        </li>
+        <li class="stp st" style="--d:2">
+          <span class="no" aria-hidden="true">3</span>
+          <div class="ic"><div class="bars" aria-hidden="true"><i style="--i:0;height:44%"></i><i style="--i:1;height:78%"></i><i style="--i:2;height:58%"></i><i style="--i:3;height:96%"></i><i style="--i:4;height:70%"></i></div></div>
+          <h3>Baca hasilnya</h3>
+          <p>Skor, metrik, dan fix prioritas. Bisa diunduh.</p>
+        </li>
+      </ol>
+      <figure class="flow st" style="--d:3" aria-label="Diagram: halaman disajikan sekali oleh Apps Script, lalu semua pengecekan dari browser ke empat layanan">
+        <div class="fn">Apps Script<small>sajiin halaman, 1×</small></div>
+        <div class="fl" aria-hidden="true"></div>
+        <div class="fn br">Browser lo<small>semua pengecekan di sini</small></div>
+        <div class="fl" aria-hidden="true"></div>
+        <div class="fprov"><span>Google PageSpeed</span><span>Cloudflare DNS</span><span>crt.sh</span><span>ipapi</span></div>
+        <p class="cap flow-cap">Nggak ada server GAMON yang nyimpen data lo.</p>
+      </figure>
+    </div>
+
+    <!-- 3. Benefit -->
+    <div class="blk rv" data-io>
+      <p class="kick">Apa untungnya?</p>
+      <h2 class="big">Satu halaman, <span class="it">semua jawaban.</span></h2>
+      <div class="bento">
+        <div class="bt acc s2 st" style="--d:0">
+          <span class="zero" aria-hidden="true">0</span>
+          <h3>Nol ribet</h3>
+          <p>Tanpa login, database, atau kuota.</p>
+        </div>
+        <div class="bt s4 st" style="--d:1">
+          <div class="vis cmp" aria-hidden="true"><div><span>HP</span><i class="a"></i></div><div><span>Desktop</span><i class="b"></i></div></div>
+          <h3>HP vs Desktop, satu ketukan</h3>
+          <p>Bandingin skor dua perangkat tanpa ngecek ulang.</p>
+        </div>
+        <div class="bt s3 st" style="--d:2">
+          <div class="vis fxl" aria-hidden="true"><div style="--i:0"><b>1</b><i style="width:78%"></i></div><div style="--i:1"><b>2</b><i style="width:58%"></i></div><div style="--i:2"><b>3</b><i style="width:68%"></i></div></div>
+          <h3>Fix paling berdampak duluan</h3>
+          <p>Bukan cuma angka, ada urutan kerjanya.</p>
+        </div>
+        <div class="bt s3 st" style="--d:3">
+          <div class="vis lock" aria-hidden="true"><span class="rip"></span><span class="rip"></span><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="var(--acc-t)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
+          <h3>Dicek dari browser lo</h3>
+          <p>Domain dikirim ke Google, Cloudflare, crt.sh, dan ipapi. Itu saja.</p>
+        </div>
+        <div class="bt inv w2 st" style="--d:4">
+          <h3 style="font-size:clamp(1.75rem,4vw,2.75rem);letter-spacing:-.04em">Gratis. Open source.</h3>
+          <p>Lisensi MIT. Intip, fork, atau ikut benerin di <a href="https://github.com/abyfromheaven/GAMON" target="_blank" rel="noopener">GitHub</a>.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. CTA -->
+    <div class="blk rv cta" data-io>
+      <h2 class="huge">Siap cek<br><span class="hl">website lo</span>?</h2>
+      <button class="btn" type="button" data-act="focus">Mulai cek</button>
     </div>
   </section>
 
-  <!-- ═══════════ RESULTS — Bento Grid ═══════════ -->
-  <section id="resultsSection" class="hidden pb-16">
+  <!-- ═══════════ LAPORAN ═══════════ -->
+  <section id="report" hidden aria-label="Laporan audit">
+    <div class="rh">
+      <div>
+        <p class="eyebrow">Audit report</p>
+        <h2 id="rDomain" tabindex="-1"></h2>
+        <p class="cap" id="rUrl"></p>
+        <p class="cap"><span id="stCount" aria-live="polite"></span> · <span id="stTime" class="num"></span></p>
+      </div>
+      <div class="acts">
+        <div class="seg" role="group" aria-label="Perangkat">
+          <button type="button" data-act="seg" data-s="mobile" aria-pressed="true">HP</button>
+          <button type="button" data-act="seg" data-s="desktop" aria-pressed="false">Desktop</button>
+        </div>
+        <button class="pbtn" data-act="cancel" id="bCancel">Batal</button>
+        <button class="pbtn" data-act="recheck" id="bRecheck" hidden>Cek ulang</button>
+        <button class="pbtn hide-m" data-act="json">Export JSON</button>
+        <button class="pbtn hide-m" data-act="print">Save PDF</button>
+      </div>
+      <p class="cap" id="expMsg" role="status" style="width:100%" hidden></p>
+    </div>
 
-    <!-- Row 1 — 3 score cards -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-
-      <!-- Performance -->
-      <article class="card rounded-3xl p-6 flex flex-col items-center text-center reveal" data-stagger="0">
-        <span class="text-[11px] font-semibold tracking-widest uppercase text-zinc-400 dark:text-zinc-500">Performance</span>
-        <div class="relative my-4" data-ring="performance">
-          <svg width="128" height="128" viewBox="0 0 128 128" class="ring-track">
-            <circle cx="64" cy="64" r="56" fill="none" stroke-width="10"/>
-          </svg>
-          <svg width="128" height="128" viewBox="0 0 128 128" class="ring-bar absolute inset-0">
-            <circle cx="64" cy="64" r="56" fill="none" stroke-width="10" stroke-linecap="round"
-              stroke-dasharray="351.86" stroke-dashoffset="351.86" data-ring-bar/>
-          </svg>
-          <div class="absolute inset-0 flex flex-col items-center justify-center">
-            <span class="display text-4xl" data-score="performance">—</span>
-            <span class="text-[11px] text-zinc-400 dark:text-zinc-500 mt-0.5">/ 100</span>
-          </div>
-        </div>
-        <div class="grid grid-cols-2 gap-x-6 gap-y-1 text-[13px] w-full">
-          <div><span class="text-zinc-400 dark:text-zinc-500">LCP</span> <b class="font-mono ml-1" data-f="lcp">—</b></div>
-          <div><span class="text-zinc-400 dark:text-zinc-500">FCP</span> <b class="font-mono ml-1" data-f="fcp">—</b></div>
-          <div class="col-span-2 text-zinc-500 dark:text-zinc-400">Page weight <b class="font-mono ml-1 text-zinc-900 dark:text-zinc-100" data-f="totalSize">—</b></div>
-        </div>
-        <div id="strategyCompare" class="hidden mt-3 w-full flex flex-wrap items-center justify-center gap-2 text-[12px] font-medium">
-          <span class="px-2.5 py-1 rounded-full bg-zinc-100 dark:bg-white/10 text-zinc-500 dark:text-zinc-400">HP <b class="font-mono text-zinc-900 dark:text-zinc-100" data-f="scoreMobile">—</b></span>
-          <span class="px-2.5 py-1 rounded-full bg-zinc-100 dark:bg-white/10 text-zinc-500 dark:text-zinc-400">Desktop <b class="font-mono text-zinc-900 dark:text-zinc-100" data-f="scoreDesktop">—</b></span>
-          <span id="strategyDelta" class="hidden px-2.5 py-1 rounded-full text-[11px] font-semibold"></span>
-        </div>
-        <span class="mt-4 px-3 py-1 rounded-full text-[11px] font-semibold" data-badge="performance">—</span>
+    <div class="r1">
+      <article class="card" aria-label="Skor keseluruhan">
+        <p class="eyebrow" style="margin-bottom:20px">GAMON overall</p>
+        <div class="pb ov" id="ovBox"></div>
       </article>
-
-      <!-- Server & SSL -->
-      <article class="card rounded-3xl p-6 flex flex-col items-center text-center reveal" data-stagger="1">
-        <span class="text-[11px] font-semibold tracking-widest uppercase text-zinc-400 dark:text-zinc-500">Server &amp; SSL</span>
-        <div class="relative my-4" data-ring="server">
-          <svg width="128" height="128" viewBox="0 0 128 128" class="ring-track">
-            <circle cx="64" cy="64" r="56" fill="none" stroke-width="10"/>
-          </svg>
-          <svg width="128" height="128" viewBox="0 0 128 128" class="ring-bar absolute inset-0">
-            <circle cx="64" cy="64" r="56" fill="none" stroke-width="10" stroke-linecap="round"
-              stroke-dasharray="351.86" stroke-dashoffset="351.86" data-ring-bar/>
-          </svg>
-          <div class="absolute inset-0 flex flex-col items-center justify-center">
-            <span class="display text-4xl" data-score="server">—</span>
-            <span class="text-[11px] text-zinc-400 dark:text-zinc-500 mt-0.5">/ 100</span>
-          </div>
+      <article class="card" aria-label="Tiga pilar">
+        <div class="pil">
+          <div class="pb" id="pfBox"></div>
+          <div class="pb" id="svBox"></div>
+          <div class="pb" id="uxBox"></div>
         </div>
-        <div class="grid grid-cols-2 gap-x-6 gap-y-1 text-[13px] w-full">
-          <div><span class="text-zinc-400 dark:text-zinc-500">TTFB</span> <b class="font-mono ml-1" data-f="ttfb">—</b></div>
-          <div><span class="text-zinc-400 dark:text-zinc-500">Latency</span> <b class="font-mono ml-1" data-f="latency">—</b></div>
-          <div class="col-span-2"><span class="text-zinc-400 dark:text-zinc-500">HTTPS</span> <b class="ml-1" data-f="https">—</b></div>
-        </div>
-        <span class="mt-4 px-3 py-1 rounded-full text-[11px] font-semibold" data-badge="server">—</span>
-      </article>
-
-      <!-- UX & Mobile -->
-      <article class="card rounded-3xl p-6 flex flex-col items-center text-center reveal" data-stagger="2">
-        <span class="text-[11px] font-semibold tracking-widest uppercase text-zinc-400 dark:text-zinc-500">UX &amp; Mobile</span>
-        <div class="relative my-4" data-ring="ux">
-          <svg width="128" height="128" viewBox="0 0 128 128" class="ring-track">
-            <circle cx="64" cy="64" r="56" fill="none" stroke-width="10"/>
-          </svg>
-          <svg width="128" height="128" viewBox="0 0 128 128" class="ring-bar absolute inset-0">
-            <circle cx="64" cy="64" r="56" fill="none" stroke-width="10" stroke-linecap="round"
-              stroke-dasharray="351.86" stroke-dashoffset="351.86" data-ring-bar/>
-          </svg>
-          <div class="absolute inset-0 flex flex-col items-center justify-center">
-            <span class="display text-4xl" data-score="ux">—</span>
-            <span class="text-[11px] text-zinc-400 dark:text-zinc-500 mt-0.5">/ 100</span>
-          </div>
-        </div>
-        <div class="grid grid-cols-2 gap-x-6 gap-y-1 text-[13px] w-full">
-          <div><span class="text-zinc-400 dark:text-zinc-500">CLS</span> <b class="font-mono ml-1" data-f="cls">—</b></div>
-          <div><span class="text-zinc-400 dark:text-zinc-500">A11y</span> <b class="font-mono ml-1" data-f="a11y">—</b></div>
-          <div class="col-span-2 text-zinc-500 dark:text-zinc-400">Kesiapan mobile dicek via Lighthouse</div>
-        </div>
-        <span class="mt-4 px-3 py-1 rounded-full text-[11px] font-semibold" data-badge="ux">—</span>
       </article>
     </div>
 
-    <!-- Row 2 — 2 column detail -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 mt-4 sm:mt-5">
-
-      <!-- Left: Server & Hosting -->
-      <article class="card rounded-3xl p-6 reveal" data-stagger="3">
-        <div class="flex items-center gap-2 mb-5">
-          <span class="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-500/15 flex items-center justify-center text-blue-600 dark:text-blue-400">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="3" width="20" height="8" rx="2"/><rect x="2" y="13" width="20" height="8" rx="2"/><path d="M6 7h.01M6 17h.01"/></svg>
-          </span>
-          <h2 class="display-sm text-lg">Server &amp; Hosting</h2>
-        </div>
-        <dl id="serverFacts" class="space-y-3.5 text-[14px]"></dl>
-        <div id="sslBox" class="mt-5 p-4 rounded-2xl bg-zinc-50 dark:bg-white/5 border border-black/5 dark:border-white/10">
-          <div class="flex items-center justify-between gap-3">
-            <div>
-              <p class="text-[11px] font-semibold tracking-widest uppercase text-zinc-400 dark:text-zinc-500">Sertifikat SSL</p>
-              <p id="sslIssuer" class="mt-1 text-[14px] font-medium truncate">—</p>
-            </div>
-            <span id="sslDays" class="shrink-0 px-3 py-1.5 rounded-full text-[12px] font-semibold bg-zinc-100 dark:bg-white/10">—</span>
-          </div>
-          <p id="sslExpiry" class="mt-2 text-[12px] text-zinc-400 dark:text-zinc-500 font-mono">—</p>
-        </div>
-        <div id="cdnLabel" class="hidden mt-4 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400"></div>
+    <div class="r2">
+      <article class="card">
+        <h3>Server &amp; hosting</h3>
+        <p class="sb">Sinyal koneksi, DNS, SSL, dan lookup provider yang berhasil didapat.</p>
+        <dl class="kv" id="srv"></dl>
+        <div class="pb ssl" id="sslBox"></div>
+        <div class="pb" id="cdnBox"></div>
+        <p class="note">Request dilakukan dari browser lo. Browser nggak boleh baca kode HTTP situs lain (CORS), jadi yang bisa diketahui cuma: situsnya menjawab atau nggak.</p>
       </article>
-
-      <!-- Right: CWV + Recommendations -->
-      <article class="card rounded-3xl p-6 reveal" data-stagger="4">
-        <div class="flex items-center gap-2 mb-5">
-          <span class="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-500/15 flex items-center justify-center text-amber-600 dark:text-amber-400">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-          </span>
-          <h2 class="display-sm text-lg">Core Web Vitals &amp; Saran Fix</h2>
-        </div>
-
-        <div class="grid grid-cols-3 gap-3">
-          <div class="p-3.5 rounded-2xl bg-zinc-50 dark:bg-white/5 border border-black/5 dark:border-white/10 text-center">
-            <p class="text-[11px] font-semibold tracking-wide uppercase text-zinc-400 dark:text-zinc-500">LCP</p>
-            <p class="display-sm text-xl mt-1 font-mono" data-f="lcpBig">—</p>
-            <p class="text-[11px] text-zinc-400 mt-1">load</p>
-          </div>
-          <div class="p-3.5 rounded-2xl bg-zinc-50 dark:bg-white/5 border border-black/5 dark:border-white/10 text-center">
-            <p class="text-[11px] font-semibold tracking-wide uppercase text-zinc-400 dark:text-zinc-500">FCP</p>
-            <p class="display-sm text-xl mt-1 font-mono" data-f="fcpBig">—</p>
-            <p class="text-[11px] text-zinc-400 mt-1">first paint</p>
-          </div>
-          <div class="p-3.5 rounded-2xl bg-zinc-50 dark:bg-white/5 border border-black/5 dark:border-white/10 text-center">
-            <p class="text-[11px] font-semibold tracking-wide uppercase text-zinc-400 dark:text-zinc-500">CLS</p>
-            <p class="display-sm text-xl mt-1 font-mono" data-f="clsBig">—</p>
-            <p class="text-[11px] text-zinc-400 mt-1">stability</p>
-          </div>
-        </div>
-
-        <p class="mt-6 mb-3 text-[11px] font-semibold tracking-widest uppercase text-zinc-400 dark:text-zinc-500">Fix Prioritas</p>
-        <ol id="recList" class="space-y-2.5"></ol>
+      <article class="card">
+        <h3>Metrik &amp; fix prioritas</h3>
+        <p class="sb">Metrik utama dan rekomendasi yang paling layak diperhatikan.</p>
+        <div class="pb" id="cwvBox"></div>
+        <p class="eyebrow fxh">Fix prioritas</p>
+        <div class="pb" id="fixBox"></div>
       </article>
-    </div>
-
-    <!-- Audit meta -->
-    <p id="auditMeta" class="mt-6 text-center text-[12px] text-zinc-400 dark:text-zinc-600 font-mono"></p>
-  </section>
-
-  <!-- ═══════════ EMPTY / IDLE STATE ═══════════ -->
-  <section id="idleSection" class="pb-20">
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5 max-w-4xl mx-auto">
-      <div class="card rounded-3xl p-6 text-center reveal" data-stagger="0">
-        <div class="w-11 h-11 mx-auto rounded-2xl bg-blue-50 dark:bg-blue-500/15 flex items-center justify-center text-blue-600 dark:text-blue-400 mb-4">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-        </div>
-        <h3 class="display-sm text-base">Speed itu penting</h3>
-        <p class="mt-2 text-[13px] leading-relaxed text-zinc-500 dark:text-zinc-400">Skor Lighthouse, LCP, FCP &amp; total page weight — dinilai 0–100.</p>
-      </div>
-      <div class="card rounded-3xl p-6 text-center reveal" data-stagger="1">
-        <div class="w-11 h-11 mx-auto rounded-2xl bg-emerald-50 dark:bg-emerald-500/15 flex items-center justify-center text-emerald-600 dark:text-emerald-400 mb-4">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-        </div>
-        <h3 class="display-sm text-base">Sehat gak server &amp; SSL lo?</h3>
-        <p class="mt-2 text-[13px] leading-relaxed text-zinc-500 dark:text-zinc-400">TTFB, latency, status HTTPS, masa berlaku cert, provider hosting &amp; lokasi server.</p>
-      </div>
-      <div class="card rounded-3xl p-6 text-center reveal" data-stagger="2">
-        <div class="w-11 h-11 mx-auto rounded-2xl bg-amber-50 dark:bg-amber-500/15 flex items-center justify-center text-amber-600 dark:text-amber-400 mb-4">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>
-        </div>
-        <h3 class="display-sm text-base">UX &amp; mobile ready</h3>
-        <p class="mt-2 text-[13px] leading-relaxed text-zinc-500 dark:text-zinc-400">Skor accessibility, kestabilan layout (CLS) &amp; saran fix yang gampang dipahami.</p>
-      </div>
     </div>
   </section>
 </main>
 
-<!-- ═══════════ FOOTER ═══════════ -->
-<footer class="border-t border-black/5 dark:border-white/10">
-  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-[13px] text-zinc-400 dark:text-zinc-500">
-    <div class="flex items-center gap-2">
-      <span class="w-5 h-5 rounded-full bg-accent flex items-center justify-center">
-        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"><path d="M3 12h4l3-9 4 18 3-9h4"/></svg>
-      </span>
-      <span class="font-medium text-zinc-500 dark:text-zinc-400">GAMON</span>
-      <span class="mx-1">·</span>
-      <span>MIT Open Source</span>
-    </div>
-    <div class="flex items-center gap-4">
-      <a href="https://github.com/abyfromheaven/GAMON" target="_blank" rel="noopener" class="press hover:text-accent">GitHub</a>
-      <a href="https://github.com/abyfromheaven/GAMON/blob/main/docs/PRD-GAMON.md" target="_blank" rel="noopener" class="press hover:text-accent">PRD</a>
-      <span>100% client-side · zero quota</span>
-    </div>
-  </div>
+<footer class="foot wrap">
+  <p>Dicek dari browser lo. Domain yang lo cek dikirim ke Google PageSpeed, Cloudflare, crt.sh, dan ipapi.</p>
+  <p><a href="https://github.com/abyfromheaven/GAMON" target="_blank" rel="noopener">GitHub</a> · MIT · <button type="button" class="lnk" data-act="keyopen">API key Google</button></p>
 </footer>
 
-<!-- Toast -->
-<div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden">
-  <div class="glass rounded-2xl px-5 py-3 text-[14px] font-medium shadow-xl flex items-center gap-2.5"></div>
-</div>
+<nav class="dock" id="dock" hidden aria-label="Aksi laporan">
+  <button class="btn" data-act="focus">Cek URL lain</button>
+  <button class="btn2" data-act="save">Simpan</button>
+</nav>
+
+<dialog id="dKey" aria-labelledby="tKey">
+  <h2 id="tKey">API key PageSpeed</h2>
+  <p>Opsional. Pakai kuota Google lo sendiri supaya nggak gampang kena batas. Disimpan di browser ini saja.</p>
+  <input id="keyIn" type="password" autocomplete="off" spellcheck="false" placeholder="AIza…" aria-label="API key Google">
+  <p class="cap" id="keySt" role="status"></p>
+  <div class="acts">
+    <button class="btn" data-act="keysave" style="min-height:48px;font-size:16px">Simpan</button>
+    <button class="btn2" data-act="keyclear">Hapus</button>
+    <button class="lnk" data-act="close">Tutup</button>
+  </div>
+  <p class="cap"><a href="https://github.com/abyfromheaven/GAMON#readme" target="_blank" rel="noopener">Cara dapetin key</a></p>
+</dialog>
+
+<dialog id="dSave" class="sheet" aria-labelledby="tSave">
+  <h2 id="tSave">Simpan laporan</h2>
+  <p class="cap" id="saveNote"></p>
+  <div class="stack">
+    <button class="btn" data-act="json">Unduh JSON</button>
+    <button class="btn2" data-act="copy">Salin JSON</button>
+    <button class="btn2" data-act="print">Cetak / simpan PDF</button>
+    <button class="lnk" data-act="close" style="justify-content:center">Tutup</button>
+  </div>
+  <p class="cap" id="saveMsg" role="status"></p>
+</dialog>
 
 <script>
 'use strict';
+/* ════════════════════════════════════════════════════════════
+   GAMON — semua pengecekan jalan di browser (fetch). GAS cuma
+   menyajikan halaman ini. Tiap check mengisi bloknya sendiri
+   begitu selesai. Tidak ada angka/progres rekaan.
+   ════════════════════════════════════════════════════════════ */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const E = (code, msg) => Object.assign(new Error(msg), { code });
+const isV4 = x => /^\d{1,3}(\.\d{1,3}){3}$/.test(x);
 
-/* ══════════════════════════════════════════
-   THEME — localStorage in try/catch (GAS iframe)
-   ══════════════════════════════════════════ */
-(function initTheme() {
-  let stored = null;
-  try { stored = localStorage.getItem('gamon-theme'); } catch (e) { /* sandbox */ }
-  const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-  const dark = stored ? stored === 'dark' : prefersDark;
-  document.documentElement.classList.toggle('dark', dark);
-  document.documentElement.classList.toggle('light', !dark);
-})();
+const fMs  = n => n < 1000 ? Math.round(n) + ' ms' : (n / 1000).toFixed(1).replace('.', ',') + ' dtk';
+const fKb  = n => n >= 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.round(n / 1024) + ' KB';
+const fCls = n => n.toFixed(2).replace('.', ',');
+const fDate = d => d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+const ago = t => Math.max(1, Math.round((Date.now() - t) / 60000)) + ' mnt lalu';
 
-document.getElementById('btnTheme').addEventListener('click', () => {
-  const el = document.documentElement;
-  const goingDark = !el.classList.contains('dark');
-  el.classList.toggle('dark', goingDark);
-  el.classList.toggle('light', !goingDark);
-  try { localStorage.setItem('gamon-theme', goingDark ? 'dark' : 'light'); } catch (e) { /* sandbox */ }
-});
+const WORD = { good: 'Bagus', mid: 'Sedang', bad: 'Lemot', n: '' };
+const scoreRate = n => n >= 90 ? 'good' : n >= 50 ? 'mid' : 'bad';
+const rateS = s => s == null ? 'n' : s >= 0.9 ? 'good' : s >= 0.5 ? 'mid' : 'bad';
+const verdict = (r, perf) => r === 'good' ? 'Bagus' : r === 'mid' ? 'Perlu dibenahi' : (perf ? 'Lemot' : 'Buruk');
 
-/* ══════════════════════════════════════════
-   API KEY OPSIONAL — localStorage, cuma dikirim ke Google
-   ══════════════════════════════════════════ */
-(function initPsKey() {
-  const input = document.getElementById('psKeyInput');
-  const status = document.getElementById('psKeyStatus');
-  const box = document.getElementById('psKeyBox');
-  if (!input || !status || !box) return;
-  const refresh = () => {
-    const has = !!getPsKey();
-    status.textContent = has
-      ? 'Key aktif — kuota PageSpeed pribadi lo dipakai.'
-      : 'Belum ada key — pakai kuota anonim (gampang kena rate limit).';
-    status.className = 'mt-2 text-[12px] text-center font-medium ' +
-      (has ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-400 dark:text-zinc-500');
-    box.querySelector('summary').textContent = has
-      ? 'API key Google — terpasang (klik buat ganti)'
-      : 'Punya API key Google? Pasang di sini (opsional)';
-  };
-  refresh();
-  document.getElementById('psKeySave').addEventListener('click', () => {
-    const v = (input.value || '').trim();
-    if (!v) { showToast('Masukin API key-nya dulu ya.'); input.focus(); return; }
-    try { localStorage.setItem('gamon-ps-key', v); } catch (e) { showToast('Gak bisa nyimpen key di browser ini.'); return; }
-    input.value = '';
-    refresh();
-    showToast('API key disimpan — kuota pribadi aktif.');
-  });
-  document.getElementById('psKeyClear').addEventListener('click', () => {
-    try { localStorage.removeItem('gamon-ps-key'); } catch (e) { /* sandbox */ }
-    input.value = '';
-    refresh();
-    showToast('API key dihapus — balik ke kuota anonim.');
-  });
-})();
-
-/* ══════════════════════════════════════════
-   REVEAL ON SCROLL
-   ══════════════════════════════════════════ */
-const io = new IntersectionObserver((entries) => {
-  entries.forEach((en) => {
-    if (en.isIntersecting) {
-      const d = parseInt(en.target.dataset.stagger || '0', 10) * 80;
-      setTimeout(() => en.target.classList.add('in'), d);
-      io.unobserve(en.target);
-    }
-  });
-}, { threshold: 0.15 });
-document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
-
-/* ══════════════════════════════════════════
-   HELPERS
-   ══════════════════════════════════════════ */
-const $ = (sel, root = document) => root.querySelector(sel);
-const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
-
-const CIRC = 2 * Math.PI * 56; // ring circumference
-
-function scoreColor(n) {
-  if (n >= 90) return { text: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-50 dark:bg-emerald-500/15', stroke: '#059669', label: 'Optimal' };
-  if (n >= 50) return { text: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-50 dark:bg-amber-500/15', stroke: '#D97706', label: 'Perlu dipoles' };
-  return { text: 'text-rose-600 dark:text-rose-400', bg: 'bg-rose-50 dark:bg-rose-500/15', stroke: '#E11D48', label: 'Lemot' };
+/* tulis DOM hanya kalau isinya berubah (shimmer tidak restart) */
+function put(el, html) {
+  if (!el || el._h === html) return;
+  el._h = html; el.innerHTML = html;
+  el.classList.remove('fade'); void el.offsetWidth; el.classList.add('fade');
 }
 
-function setRing(kind, score) {
-  const wrap = $(`[data-ring="${kind}"]`);
-  if (!wrap) return;
-  const bar = $('[data-ring-bar]', wrap);
-  const c = scoreColor(score);
-  bar.style.stroke = c.stroke;
-  // force reflow so transition runs from full offset
-  bar.style.strokeDashoffset = CIRC;
-  requestAnimationFrame(() => {
-    requestAnimationFrame(() => {
-      bar.style.strokeDashoffset = CIRC - (CIRC * Math.min(Math.max(score, 0), 100)) / 100;
-    });
-  });
+const ls = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } },
+  del(k) { try { localStorage.removeItem(k); } catch (e) { /* abaikan */ } }
+};
+const getKey = () => (ls.get('gamon-ps-key') || '').trim();
+const TTL = 10 * 60 * 1000;
+function readCache(k) { try { const v = JSON.parse(ls.get(k)); if (v && Date.now() - v.t < TTL) return v; } catch (e) { /* abaikan */ } return null; }
+function writeCache(k, d) { ls.set(k, JSON.stringify({ t: Date.now(), data: d })); }
+try { Object.keys(localStorage).filter(k => k.startsWith('gamon-ps:')).forEach(k => localStorage.removeItem(k)); } catch (e) { /* abaikan */ }
+
+function tsig(ms, parent) {
+  const c = new AbortController(); let to = false;
+  const t = setTimeout(() => { to = true; c.abort(); }, ms);
+  const onAbort = () => c.abort();
+  parent.addEventListener('abort', onAbort, { once: true });
+  return { signal: c.signal, timedOut: () => to, done() { clearTimeout(t); parent.removeEventListener('abort', onAbort); } };
 }
-
-function setBadge(kind, score) {
-  const el = $(`[data-badge="${kind}"]`);
-  if (!el) return;
-  const c = scoreColor(score);
-  el.className = `mt-4 px-3 py-1 rounded-full text-[11px] font-semibold ${c.bg} ${c.text}`;
-  el.textContent = score >= 90 ? 'Optimal' : score >= 50 ? 'Perlu dipoles' : 'Lemot — benerin dong';
-}
-
-function setScore(kind, score) {
-  const el = $(`[data-score="${kind}"]`);
-  if (el) {
-    el.className = `display text-4xl ${scoreColor(score).text}`;
-    el.textContent = String(Math.round(score));
-  }
-  setRing(kind, score);
-  setBadge(kind, score);
-}
-
-function setField(name, value) {
-  $$(`[data-f="${name}"]`).forEach((el) => { el.textContent = value; });
-}
-
-function showToast(msg, ms = 3200) {
-  const t = $('#toast');
-  t.firstElementChild.textContent = msg;
-  t.classList.remove('hidden');
-  t.firstElementChild.classList.remove('toast-in');
-  void t.firstElementChild.offsetWidth;
-  t.firstElementChild.classList.add('toast-in');
-  clearTimeout(showToast._t);
-  showToast._t = setTimeout(() => t.classList.add('hidden'), ms);
-}
-
-function factRow(label, value, mono = false) {
-  return `<div class="flex items-baseline justify-between gap-3 py-1.5 border-b border-black/5 dark:border-white/5 last:border-0">
-    <dt class="text-zinc-400 dark:text-zinc-500 text-[13px] shrink-0">${label}</dt>
-    <dd class="font-medium text-right ${mono ? 'font-mono text-[13px]' : ''} truncate">${value}</dd>
-  </div>`;
-}
-
-/* ══════════════════════════════════════════
-   URL VALIDATION & NORMALIZATION
-   ══════════════════════════════════════════ */
-function normalizeInput(raw) {
-  let s = (raw || '').trim();
-  if (!s) throw new Error('Belum ada yang mau diaudit — paste URL dulu ya.');
-
-  // strip whitespace / quotes
-  s = s.replace(/^["']|["']$/g, '');
-
-  // add protocol
-  if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(s)) {
-    s = 'https://' + s;
-  }
-
-  let u;
-  try { u = new URL(s); } catch { throw new Error('Itu kayaknya bukan URL yang bener deh.'); }
-
-  if (u.protocol !== 'https:' && u.protocol !== 'http:') {
-    throw new Error('Cuma boleh URL http(s) ya.');
-  }
-
-  const host = u.hostname.toLowerCase();
-
-  // block localhost / private / internal
-  if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host.endsWith('.internal')) {
-    throw new Error('Host lokal gak bisa diaudit. Pakai website publik.');
-  }
-  const ipMatch = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
-  if (ipMatch) {
-    const [a, b] = [+ipMatch[1], +ipMatch[2]];
-    if (a === 127 || a === 0 || a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254)) {
-      throw new Error('IP privat lokal gak dicheck. Pakai domain publik.');
-    }
-  }
-
-  // bare domain for DNS / SSL queries
-  const bareDomain = host.replace(/^www\./, '');
-  return { targetUrl: u.origin + (u.pathname === '/' ? '' : u.pathname) + u.search, domain: bareDomain, hostname: host };
-}
-
-/* ══════════════════════════════════════════
-   STAGE 1 — PARALLEL API CALLS
-   ══════════════════════════════════════════ */
-
-async function checkReachability(url) {
-  const t0 = performance.now();
+async function getJ(url, st, ms, init) {
+  const to = tsig(ms, st.ctl.signal);
   try {
-    await fetch(url, { mode: 'no-cors', cache: 'no-store', signal: AbortSignal.timeout(5000), redirect: 'follow' });
-    return { status: 'online', latencyMs: Math.round(performance.now() - t0) };
-  } catch (err) {
-    // timeout vs network error
-    if (err && (err.name === 'TimeoutError' || err.name === 'AbortError')) {
-      return { status: 'offline', latencyMs: 5000, error: 'timeout' };
-    }
-    return { status: 'offline', latencyMs: Math.round(performance.now() - t0), error: String(err.message || err) };
-  }
-}
-
-async function fetchDns(domain) {
-  const out = { a: [], cname: [] };
-  for (const type of ['A', 'CNAME']) {
-    try {
-      const r = await fetch(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(domain)}&type=${type}`, {
-        headers: { 'Accept': 'application/dns-json' },
-        signal: AbortSignal.timeout(8000)
-      });
-      if (!r.ok) continue;
-      const j = await r.json();
-      if (Array.isArray(j.Answer)) {
-        for (const ans of j.Answer) {
-          if (ans.type === 1) out.a.push(ans.data);
-          if (ans.type === 5) out.cname.push(ans.data.replace(/\.$/, ''));
-        }
-      }
-    } catch (e) { /* isolate */ }
-  }
-  return out;
-}
-
-function parseCert(issuerDn, notAfterIso) {
-  const notAfter = new Date(notAfterIso);
-  if (isNaN(notAfter)) return null;
-  const days = Math.ceil((notAfter.getTime() - Date.now()) / 86400000);
-  const issuer = String(issuerDn || '').split(',').map((s) => s.trim())
-    .find((s) => /CA|Let's Encrypt|Google|Cloudflare|DigiCert|Sectigo|ZeroSSL/i.test(s))
-    || String(issuerDn || 'Unknown issuer');
-  return { issuer, validUntil: notAfter.toISOString(), daysRemaining: days };
-}
-
-async function fetchSsl(domain) {
-  // 1) crt.sh — 20s, sekali retry (sering flaky)
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      const r = await fetch(`https://crt.sh/?q=${encodeURIComponent(domain)}&output=json`, { signal: AbortSignal.timeout(20000) });
-      if (r.ok) {
-        const rows = await r.json();
-        if (Array.isArray(rows) && rows.length) {
-          let best = rows[0];
-          for (const row of rows) {
-            if (new Date(row.not_after) > new Date(best.not_after)) best = row;
-          }
-          const parsed = parseCert(best.issuer_name, best.not_after);
-          if (parsed) return parsed;
-        }
-      }
-    } catch (e) { /* retry */ }
-  }
-  // 2) Cert Spotter fallback (CORS *)
-  try {
-    const r = await fetch(`https://api.certspotter.com/v1/issuances?domain=${encodeURIComponent(domain)}&include_subdomains=false&expand=dns_names`, { signal: AbortSignal.timeout(15000) });
+    const r = await fetch(url, Object.assign({ signal: to.signal }, init || {}));
     if (!r.ok) return null;
-    const rows = await r.json();
-    if (!Array.isArray(rows) || rows.length === 0) return null;
-    let best = rows[0];
-    for (const row of rows) {
-      if (new Date(row.not_after) > new Date(best.not_after)) best = row;
-    }
-    return parseCert(best.issuer, best.not_after);
-  } catch (e) {
-    return null;
+    return await r.json();
+  } catch (e) { return null; } finally { to.done(); }
+}
+
+/* ════════════ VALIDASI INPUT ════════════ */
+function normalize(raw) {
+  let s = (raw || '').trim().replace(/^["']|["']$/g, '');
+  if (!s) throw new Error('Tempel URL dulu ya.');
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(s)) s = 'https://' + s;
+  let u; try { u = new URL(s); } catch (e) { throw new Error('Itu kayaknya bukan URL yang bener.'); }
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new Error('Cuma bisa URL http(s).');
+  const host = u.hostname.toLowerCase();
+  if (host.startsWith('[')) throw new Error('Alamat IPv6 belum didukung. Pakai nama domain.');
+  if (host === 'localhost' || /\.(localhost|local|internal|lan)$/.test(host) || host.indexOf('.') < 0)
+    throw new Error('Host lokal nggak bisa dicek. Pakai website publik.');
+  const m = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (m) {
+    const a = +m[1], b = +m[2];
+    if (a === 127 || a === 0 || a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254))
+      throw new Error('IP privat nggak bisa dicek. Pakai domain publik.');
   }
+  return { url: u.origin + (u.pathname === '/' ? '' : u.pathname) + u.search, host, isHttp: u.protocol === 'http:' };
 }
 
-const PS_TTL_MS = 10 * 60 * 1000; // cache hasil Lighthouse 10 menit per URL+strategy
+/* ════════════ STATE & NAVIGASI ════════════ */
+let S = null;
+const pend = s => s === 'load' || s === 'wait';
+const pendCount = st => [st.reach, st.dns, st.ssl, st.geo, st.ps.mobile, st.ps.desktop].filter(x => pend(x.s)).length;
+const ROWS = ['conn', 'lat', 'ttfb', 'https', 'ip', 'host', 'asn', 'loc', 'dns'];
 
-function getPsKey() {
-  try { return (localStorage.getItem('gamon-ps-key') || '').trim(); } catch (e) { return ''; }
+function begin(n, fresh) {
+  if (S) S.ctl.abort();
+  const st = S = {
+    url: n.url, host: n.host, isHttp: n.isHttp,
+    t0: Date.now(), doneAt: null, ctl: new AbortController(), strat: 'mobile',
+    reach: { s: 'load' }, dns: { s: 'load' }, ssl: { s: 'load' }, geo: { s: 'load' },
+    ps: { mobile: { s: 'load' }, desktop: { s: 'wait' } }
+  };
+  /* pengenalan langsung diganti laporan; input tetap di atas */
+  $('#intro').hidden = true;
+  $('#report').hidden = false;
+  $('#hero').classList.add('compact');
+  $('#dock').hidden = false;
+  document.body.classList.add('has-dock');
+  $('#rDomain').textContent = n.host;
+  $('#rUrl').textContent = n.url;
+  $('#expMsg').hidden = true;
+  document.querySelectorAll('.pb').forEach(el => { el._h = null; });
+  $('#srv').innerHTML = ROWS.map(k => `<div class="sr pb" data-k="${k}"></div>`).join('');
+  update(st);
+  window.scrollTo(0, 0);
+  try { $('#rDomain').focus({ preventScroll: true }); } catch (e) { /* abaikan */ }
+
+  runReach(st);
+  runDns(st).then(() => runGeo(st));
+  runSsl(st);
+  chainPS(st, fresh);
 }
 
-function readPsCache(url, strategy) {
+/* klik logo / Batal → beranda dengan pengenalan */
+function goHome(keepInput) {
+  if (S) { S.ctl.abort(); S = null; }
+  setTimer(false);
+  $('#report').hidden = true;
+  $('#dock').hidden = true;
+  document.body.classList.remove('has-dock');
+  $('#hero').classList.remove('compact');
+  $('#intro').hidden = false;
+  $('#err').hidden = true;
+  if (!keepInput) $('#url').value = '';
+  window.scrollTo(0, 0);
+}
+function focusInput() {
+  window.scrollTo(0, 0);
+  const i = $('#url'); i.focus(); i.select();
+}
+
+function update(st) {
+  if (st !== S) return;
+  renderServer(); renderPS(); renderSummary(); renderHead();
+}
+
+/* ════════════ CHECK 1 — respons dari browser ════════════ */
+async function runReach(st) {
+  st.reach = { s: 'load' }; update(st);
+  if (location.protocol === 'https:' && st.isHttp) { st.reach = { s: 'blocked' }; return update(st); }
+  const to = tsig(12000, st.ctl.signal), t0 = performance.now();
   try {
-    const raw = localStorage.getItem('gamon-ps:' + strategy + ':' + url);
-    if (!raw) return null;
-    const v = JSON.parse(raw);
-    if (!v || !v.t || Date.now() - v.t > PS_TTL_MS) return null;
-    return v.data;
-  } catch (e) { return null; }
+    await fetch(st.url, { mode: 'no-cors', cache: 'no-store', redirect: 'follow', signal: to.signal });
+    st.reach = { s: 'ok', ms: Math.round(performance.now() - t0) };
+  } catch (e) {
+    if (st.ctl.signal.aborted) return;
+    st.reach = { s: to.timedOut() ? 'timeout' : 'fail' };
+  } finally { to.done(); }
+  update(st);
 }
 
-function writePsCache(url, strategy, data) {
-  try { localStorage.setItem('gamon-ps:' + strategy + ':' + url, JSON.stringify({ t: Date.now(), data })); } catch (e) { /* full/sandbox */ }
+/* ════════════ CHECK 2 — DNS ════════════ */
+async function runDns(st) {
+  st.dns = { s: 'load' }; update(st);
+  const j = await getJ('https://cloudflare-dns.com/dns-query?name=' + encodeURIComponent(st.host) + '&type=A', st, 8000, { headers: { Accept: 'application/dns-json' } });
+  if (st !== S) return;
+  if (!j) { st.dns = { s: 'err' }; return update(st); }
+  const a = [], c = [];
+  (j.Answer || []).forEach(x => {
+    if (x.type === 1) a.push(x.data);
+    else if (x.type === 5) c.push(String(x.data).replace(/\.$/, ''));
+  });
+  st.dns = { s: 'ok', a, c };
+  update(st);
 }
 
-async function fetchPageSpeed(url, strategy = 'mobile') {
-  const cached = readPsCache(url, strategy);
-  if (cached) return cached;
-  const key = getPsKey();
-  const endpoint = 'https://www.googleapis.com/pagespeedonline/v5/runPagespeed'
-    + `?url=${encodeURIComponent(url)}`
-    + '&category=performance&category=accessibility'
-    + `&strategy=${strategy === 'desktop' ? 'desktop' : 'mobile'}`
-    + (key ? `&key=${encodeURIComponent(key)}` : '');
-  const r = await fetch(endpoint, { signal: AbortSignal.timeout(60000) });
-  if (r.status === 429) {
-    const e = new Error('RATE_LIMIT');
-    e.code = 429;
-    throw e;
-  }
-  if (!r.ok) {
-    const body = await r.json().catch(() => ({}));
-    const e = new Error(body.error && body.error.message ? body.error.message : `PageSpeed HTTP ${r.status}`);
-    e.code = r.status;
-    throw e;
-  }
-  const j = await r.json();
-  writePsCache(url, strategy, j);
-  return j;
-}
-
-function parsePageSpeed(json) {
-  const lr = json && json.lighthouseResult;
-  if (!lr) throw new Error('Empty PageSpeed result');
-
-  const cat = (id) => (lr.categories[id] && lr.categories[id].score != null)
-    ? Math.round(lr.categories[id].score * 100) : null;
-
-  const aud = (id) => lr.audits && lr.audits[id];
-
-  const perfScore = cat('performance');
-  const a11yScore = cat('accessibility');
-
-  const lcp = aud('largest-contentful-paint');
-  const fcp = aud('first-contentful-paint');
-  const cls = aud('cumulative-layout-shift');
-  const weight = aud('total-byte-weight');
-  const ttfb = aud('server-response-time');
-
-  // recommendations: failed, weighted audits
-  const recs = [];
-  const audits = lr.audits || {};
-  for (const [id, a] of Object.entries(audits)) {
-    if (!a || a.score === null || a.score === undefined || a.score >= 1) continue;
-    if (a.scoreDisplayMode !== 'numeric' && a.scoreDisplayMode !== 'binary') continue;
-    if (a.scoreDisplayMode === 'notApplicable') continue;
-    let savings = '';
-    if (a.details && typeof a.details.overallSavingsMs === 'number' && a.details.overallSavingsMs > 0) {
-      savings = a.details.overallSavingsMs >= 1000
-        ? `Save ~${(a.details.overallSavingsMs / 1000).toFixed(1)}s`
-        : `Save ~${Math.round(a.details.overallSavingsMs)}ms`;
-    } else if (a.details && typeof a.details.overallSavingsBytes === 'number' && a.details.overallSavingsBytes > 0) {
-      savings = `Save ~${Math.round(a.details.overallSavingsBytes / 1024)}KB`;
-    } else if (a.scoreDisplayMode === 'binary') {
-      savings = 'Quick win';
-    }
-    recs.push({ id, title: a.title || id, savings, weight: a.weight != null ? a.weight : 0, score: a.score });
-  }
-  recs.sort((x, y) => (y.weight - x.weight) || (x.score - y.score));
-  const topRecs = recs.slice(0, 5).map(({ title, savings }) => ({ title, savings }));
-
-  return {
-    performanceScore: perfScore,
-    accessibilityScore: a11yScore,
-    lcp: lcp ? (lcp.displayValue || '—') : '—',
-    fcp: fcp ? (fcp.displayValue || '—') : '—',
-    cls: cls ? (cls.displayValue != null ? String(cls.displayValue) : '—') : '—',
-    totalSize: weight ? (weight.displayValue || '—') : '—',
-    ttfb: ttfb ? (ttfb.displayValue || '—') : '—',
-    recommendations: topRecs
-  };
-}
-
-/* ══════════════════════════════════════════
-   STAGE 2 — IP GEO (needs IPv4 from A records)
-   ══════════════════════════════════════════ */
-function finishGeo(ip, provider, asn, location) {
-  return {
-    ip,
-    provider,
-    asn: String(asn || '—'),
-    location: location || '—',
-    isCdn: /cloudflare|vercel|netlify|fastly|akamai|amazon|google|digitalocean|render|surge|azure/i.test(provider + ' ' + asn)
-  };
-}
-
-async function fetchIpInfo(ip) {
-  // rantai fallback — semua CORS *; lanjut kalau salah satu rate-limit/gagal
-  try { // 1) ipapi.co
-    const r = await fetch(`https://ipapi.co/${encodeURIComponent(ip)}/json/`, { signal: AbortSignal.timeout(8000) });
-    if (r.ok) {
-      const j = await r.json();
-      if (!j.error) {
-        const provider = j.org || j.isp || j.company_name || j.asn || 'Unknown provider';
-        const asn = j.asn || (j.org ? String(j.org).split(' ')[0] : '—');
-        return finishGeo(ip, provider, asn, [j.city, j.region, j.country_name].filter(Boolean).join(', '));
-      }
-    }
-  } catch (e) { /* next */ }
-  try { // 2) ipwho.is
-    const r = await fetch(`https://ipwho.is/${encodeURIComponent(ip)}`, { signal: AbortSignal.timeout(8000) });
-    if (r.ok) {
-      const j = await r.json();
-      if (j.success !== false) {
-        const c = j.connection || {};
-        const provider = c.isp || c.org || String(c.asn || '') || 'Unknown provider';
-        return finishGeo(ip, provider, c.asn || '—', [j.city, j.region, j.country].filter(Boolean).join(', '));
-      }
-    }
-  } catch (e) { /* next */ }
-  try { // 3) ipinfo.io (tanpa token — rate-limit kecil, cadangan terakhir)
-    const r = await fetch(`https://ipinfo.io/${encodeURIComponent(ip)}/json`, { signal: AbortSignal.timeout(8000) });
-    if (r.ok) {
-      const j = await r.json();
-      if (!j.error && j.ip) {
-        const org = j.org || 'Unknown provider';
-        return finishGeo(ip, org, String(org).split(' ')[0], [j.city, j.region, j.country].filter(Boolean).join(', '));
-      }
-    }
-  } catch (e) { /* give up */ }
+/* ════════════ CHECK 3 — hosting ════════════ */
+const CDN = /cloudflare|vercel|netlify|fastly|akamai|amazon|google|digitalocean|render|surge|azure/i;
+const geoOut = (provider, asn, loc) => ({ provider: provider || 'Tidak diketahui', asn: String(asn || ''), loc: loc || '', cdn: CDN.test((provider || '') + ' ' + (asn || '')) });
+async function fetchGeo(st, ip) {
+  let j = await getJ(`https://ipapi.co/${ip}/json/`, st, 8000);
+  if (j && !j.error && (j.org || j.asn)) return geoOut(j.org || j.isp, j.asn || '', [j.city, j.region, j.country_name].filter(Boolean).join(', '));
+  j = await getJ(`https://ipwho.is/${ip}`, st, 8000);
+  if (j && j.success !== false && j.connection) { const c = j.connection; return geoOut(c.isp || c.org, c.asn ? 'AS' + c.asn : '', [j.city, j.region, j.country].filter(Boolean).join(', ')); }
+  j = await getJ(`https://ipinfo.io/${ip}/json`, st, 8000);
+  if (j && j.ip && !j.error) { const o = String(j.org || ''); return geoOut(o.replace(/^AS\d+\s*/, ''), (o.match(/^AS\d+/) || [''])[0], [j.city, j.region, j.country].filter(Boolean).join(', ')); }
   return null;
 }
-
-/* ══════════════════════════════════════════
-   PROGRESS UI
-   ══════════════════════════════════════════ */
-const STEPS = [
-  { id: 'reach', label: 'Jangkauan' },
-  { id: 'dns', label: 'DNS records' },
-  { id: 'ssl', label: 'SSL cert' },
-  { id: 'pagespeed', label: 'Lighthouse' },
-  { id: 'geo', label: 'Hosting geo' },
-  { id: 'aggregate', label: 'Rampung' }
-];
-
-function renderSteps() {
-  $('#stepList').innerHTML = STEPS.map((s, i) => `
-    <li class="flex items-center gap-2" data-step="${s.id}">
-      <span class="step-dot w-2 h-2 rounded-full bg-black/15 dark:bg-white/20" data-dot="${s.id}"></span>
-      <span class="text-zinc-400 dark:text-zinc-500" data-steplabel>${s.label}</span>
-    </li>`).join('');
+async function runGeo(st) {
+  if (st !== S) return;
+  const ip = st.dns.s === 'ok' ? (st.dns.a || []).find(isV4) : null;
+  if (!ip) { st.geo = { s: 'skip' }; return update(st); }
+  st.geo = { s: 'load' }; update(st);
+  const g = await fetchGeo(st, ip);
+  if (st !== S) return;
+  st.geo = g ? Object.assign({ s: 'ok' }, g) : { s: 'err' };
+  update(st);
 }
 
-function setStep(id, state) {
-  const li = $(`[data-step="${id}"]`);
-  if (!li) return;
-  const dot = $('[data-dot]', li);
-  const label = $('[data-steplabel]', li);
-  dot.classList.remove('active', 'done');
-  if (state === 'active') {
-    dot.classList.add('active');
-    dot.style.background = '#0071E3';
-    label.className = 'text-accent font-semibold';
-  } else if (state === 'done') {
-    dot.classList.add('done');
-    dot.style.background = '#059669';
-    label.className = 'text-zinc-500 dark:text-zinc-400';
-  } else {
-    dot.style.background = '';
-    label.className = 'text-zinc-400 dark:text-zinc-500';
+/* ════════════ CHECK 4 — SSL (log publik) ════════════ */
+function issuerName(dn) {
+  const s = String(dn || '');
+  let m = s.match(/(?:^|,\s*)O=([^,]+)/); if (m) return m[1].replace(/^"|"$/g, '');
+  m = s.match(/CN=([^,]+)/); return m ? m[1] : (s || 'Tidak diketahui');
+}
+function bestCert(rows, issuerOf, untilOf) {
+  let best = null, bt = -Infinity;
+  for (const r of rows) {
+    let raw = String(untilOf(r) || ''); if (!raw) continue;
+    if (!/Z|[+-]\d\d:?\d\d$/.test(raw)) raw += 'Z';
+    const t = Date.parse(raw);
+    if (!isNaN(t) && t > bt) { bt = t; best = r; }
   }
+  if (!best) return null;
+  return { issuer: issuerName(issuerOf(best)), until: new Date(bt), days: Math.ceil((bt - Date.now()) / 864e5) };
+}
+async function runSsl(st) {
+  st.ssl = { s: 'load' }; update(st);
+  const h = encodeURIComponent(st.host);
+  let res = null;
+  const j = await getJ(`https://crt.sh/?q=${h}&output=json&exclude=expired`, st, 20000);
+  if (st !== S) return;
+  const crtFail = j === null;
+  if (Array.isArray(j) && j.length) res = bestCert(j, r => r.issuer_name, r => r.not_after);
+  let ctFail = false;
+  if (!res) {
+    const k = await getJ(`https://api.certspotter.com/v1/issuances?domain=${h}&include_subdomains=false&expand=issuer`, st, 15000);
+    if (st !== S) return;
+    ctFail = k === null;
+    if (Array.isArray(k) && k.length) res = bestCert(k, r => r.issuer && (r.issuer.friendly_name || r.issuer.name), r => r.not_after);
+  }
+  st.ssl = res ? Object.assign({ s: 'ok' }, res) : (crtFail && ctFail ? { s: 'err' } : { s: 'none' });
+  update(st);
 }
 
-function setProgress(pct, label) {
-  $('#progressBar').style.width = Math.max(4, Math.min(100, pct)) + '%';
-  $('#progressPct').textContent = Math.round(pct) + '%';
-  if (label) $('#progressLabel').textContent = label;
-}
-
-function resetProgress() {
-  renderSteps();
-  setProgress(4, 'Bentar ya…');
-  STEPS.forEach((s) => setStep(s.id, 'idle'));
-}
-
-/* ══════════════════════════════════════════
-   MAIN AUDIT PIPELINE
-   ══════════════════════════════════════════ */
-let auditResult = null;
-
-async function runAudit(rawInput) {
-  const { targetUrl, domain } = normalizeInput(rawInput);
-
-  // UI → loading
-  $('#inputError').classList.add('hidden');
-  $('#btnAudit').disabled = true;
-  $('#btnAuditLabel').textContent = 'Lagi pantau…';
-  $('#idleSection').classList.add('hidden');
-  $('#resultsSection').classList.add('hidden');
-  $('#btnExport').classList.add('hidden');
-  $('#btnExport').classList.remove('flex');
-  $('#progressSection').classList.remove('hidden');
-  resetProgress();
-  $('#progressSection').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-
-  // ── STAGE 1: parallel ──
-  setStep('reach', 'active');
-  setStep('dns', 'active');
-  setStep('ssl', 'active');
-  setStep('pagespeed', 'active');
-  setProgress(10, 'Jalanin 5 check barengan…');
-
-  const [reachR, dnsR, sslR, psMR] = await Promise.allSettled([
-    checkReachability(targetUrl),
-    fetchDns(domain),
-    fetchSsl(domain),
-    fetchPageSpeed(targetUrl, 'mobile')
-  ]);
-
-  const reach = reachR.status === 'fulfilled' ? reachR.value : { status: 'offline', latencyMs: null, error: String(reachR.reason) };
-  const dns = dnsR.status === 'fulfilled' ? dnsR.value : { a: [], cname: [] };
-  const ssl = sslR.status === 'fulfilled' ? sslR.value : null;
-
-  const settlePs = (r) => {
-    if (r.status === 'fulfilled') {
-      try { return { ps: parsePageSpeed(r.value), err: null }; }
-      catch (e) { return { ps: null, err: String(e.message || e) }; }
+/* ════════════ CHECK 5 — Lighthouse (PageSpeed Insights) ════════════ */
+function parsePS(j) {
+  const lr = j && j.lighthouseResult;
+  if (!lr) throw E('EMPTY', 'Google mengirim hasil kosong.');
+  const cats = lr.categories || {}, A = lr.audits || {};
+  const sc = id => cats[id] && cats[id].score != null ? Math.round(cats[id].score * 100) : null;
+  const m = (id, f) => { const a = A[id]; return a && a.numericValue != null ? { v: f(a.numericValue), s: a.score, n: a.numericValue } : null; };
+  const CL = { performance: 'Kecepatan', accessibility: 'Aksesibilitas', 'best-practices': 'Praktik terbaik', seo: 'SEO' };
+  const w = {}, metric = {}, catOf = {};
+  for (const [cid, c] of Object.entries(cats)) {
+    for (const ref of (c.auditRefs || [])) {
+      w[ref.id] = (w[ref.id] || 0) + (ref.weight || 0);
+      if (ref.group === 'metrics') metric[ref.id] = 1;
+      if (!catOf[ref.id]) catOf[ref.id] = CL[cid] || '';
     }
-    const err = r.reason && r.reason.code === 429 ? 'RATE_LIMIT' : String(r.reason && r.reason.message || r.reason);
-    return { ps: null, err };
+  }
+  const fixes = [];
+  for (const [id, a] of Object.entries(A)) {
+    if (metric[id] || !catOf[id] || !a || a.score == null || a.score >= 0.9) continue;
+    if (a.scoreDisplayMode !== 'numeric' && a.scoreDisplayMode !== 'binary') continue;
+    const d = a.details || {}; let sv = '', ms = 0, by = 0;
+    if (d.overallSavingsMs > 0) { ms = d.overallSavingsMs; sv = 'Hemat ±' + fMs(ms); }
+    else if (d.overallSavingsBytes > 0) { by = d.overallSavingsBytes; sv = 'Hemat ±' + fKb(by); }
+    fixes.push({ t: a.title || id, cat: catOf[id], sv, ms, by, w: w[id] || 0, s: a.score });
+  }
+  fixes.sort((a, b) => (b.ms - a.ms) || (b.by - a.by) || (b.w - a.w) || (a.s - b.s));
+  return {
+    perf: sc('performance'), a11y: sc('accessibility'), bp: sc('best-practices'), seo: sc('seo'),
+    lcp: m('largest-contentful-paint', fMs), fcp: m('first-contentful-paint', fMs),
+    cls: m('cumulative-layout-shift', fCls), tbt: m('total-blocking-time', fMs),
+    size: m('total-byte-weight', fKb), ttfb: m('server-response-time', fMs),
+    fixes: fixes.slice(0, 5).map(({ t, cat, sv }) => ({ t, cat, sv }))
   };
-  const psM = settlePs(psMR);
-  const ps = psM.ps;
-  const psError = psM.err;
-
-  setStep('reach', 'done');
-  setStep('dns', 'done');
-  setStep('ssl', 'done');
-  setProgress(45, ps ? 'Lighthouse beres — nata hasil…' : 'Nyusun hasil sebagian…');
-
-  // desktop: hanya kalau mobile sukses (hemat kuota), jalan bareng tahap geo
-  const psDR = ps
-    ? fetchPageSpeed(targetUrl, 'desktop').then(
-        (v) => ({ status: 'fulfilled', value: v }),
-        (e) => ({ status: 'rejected', reason: e }))
-    : Promise.resolve({ status: 'rejected', reason: { code: 'SKIPPED', message: 'SKIPPED' } });
-
-  // ── STAGE 2: geo from first IPv4 ──
-  let geo = null;
-  const ipv4 = (dns.a || []).find((x) => /^\d{1,3}(\.\d{1,3}){3}$/.test(x));
-  if (ipv4) {
-    setStep('geo', 'active');
-    setProgress(60, `Cari info hosting buat ${ipv4}…`);
-    geo = await fetchIpInfo(ipv4);
-    setStep('geo', 'done');
-  } else {
-    setStep('geo', 'done'); // skipped cleanly
-  }
-
-  const psD = settlePs(await psDR);
-  const psDesktop = psD.ps;
-  const psDesktopError = psD.err;
-  setStep('pagespeed', 'done');
-
-  // ── STAGE 3: aggregate ──
-  setStep('aggregate', 'active');
-  setProgress(85, 'Susun report lo…');
-
-  // derive a server score from available signals
-  const serverScore = deriveServerScore(reach, ssl, ps);
-
-  auditResult = {
-    auditedAt: new Date().toISOString(),
-    targetUrl,
-    domain,
-    performance: {
-      score: ps ? ps.performanceScore : null,
-      lcp: ps ? ps.lcp : '—',
-      fcp: ps ? ps.fcp : '—',
-      totalSizeKb: null,
-      totalSizeDisplay: ps ? ps.totalSize : '—',
-      strategy: {
-        mobile: { score: ps ? ps.performanceScore : null, error: psError },
-        desktop: { score: psDesktop ? psDesktop.performanceScore : null, error: psDesktopError }
-      }
-    },
-    serverWeb: {
-      status: reach.status,
-      latencyMs: reach.latencyMs,
-      ttfb: ps ? ps.ttfb : '—',
-      isHttps: targetUrl.startsWith('https://'),
-      score: serverScore,
-      ssl: ssl || null,
-      hosting: {
-        ip: ipv4 || null,
-        provider: geo ? geo.provider : null,
-        asn: geo ? geo.asn : null,
-        location: geo ? geo.location : null,
-        isCdn: geo ? geo.isCdn : false,
-        dnsRecords: [...(dns.a || []), ...(dns.cname || [])]
-      },
-      dns: dns
-    },
-    uxQuality: {
-      accessibilityScore: ps ? ps.accessibilityScore : null,
-      score: ps ? ps.accessibilityScore : null,
-      cls: ps ? ps.cls : '—',
-      recommendations: ps ? ps.recommendations : []
-    },
-    _errors: {
-      pageSpeed: psError,
-      reach: reach.error || null
-    }
-  };
-
-  // parse total byte weight into KB if present
-  if (ps && ps.totalSize) {
-    const m = ps.totalSize.match(/([\d,.]+)\s*(KB|MB|B)/i);
-    if (m) {
-      const n = parseFloat(m[1].replace(/,/g, ''));
-      const unit = m[2].toUpperCase();
-      auditResult.performance.totalSizeKb = unit === 'MB' ? Math.round(n * 1024) : unit === 'B' ? Math.round(n / 1024) : Math.round(n);
-    }
-  }
-
-  renderResults(auditResult);
-  setStep('aggregate', 'done');
-  setProgress(100, 'Beres!');
-
-  setTimeout(() => {
-    $('#progressSection').classList.add('hidden');
-    $('#resultsSection').classList.remove('hidden');
-    $$('#resultsSection .reveal').forEach((el) => {
-      const d = parseInt(el.dataset.stagger || '0', 10) * 90;
-      setTimeout(() => el.classList.add('in'), d + 40);
-    });
-    $('#resultsSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    $('#btnExport').classList.remove('hidden');
-    $('#btnExport').classList.add('flex');
-    $('#btnPdf').classList.remove('hidden');
-    $('#btnPdf').classList.add('flex');
-
-    if (psError === 'RATE_LIMIT') {
-      showToast("L lagi rame — coba lagi 1 menit lagi ya, atau pasang API key Google biar gak kena limit.", 5500);
-    } else if (psError) {
-      showToast('Analisis detail gak bisa sekarang — yang lain tetep keliatan.', 4000);
-    } else if (psDesktopError) {
-      showToast('Skor Desktop gak keambil — skor HP tetep tampil.', 4000);
-    } else if (reach.status === 'offline') {
-      showToast('Kayaknya target-nya offline — data lain mungkin gak lengkap.', 4000);
-    }
-  }, 500);
-
-  $('#btnAudit').disabled = false;
-  $('#btnAuditLabel').textContent = 'Mulai Pantau';
 }
-
-function deriveServerScore(reach, ssl, ps) {
-  if (reach.status === 'offline') return 15;
-  let s = 55; // base for online
-  // latency
-  if (reach.latencyMs != null) {
-    if (reach.latencyMs < 300) s += 15;
-    else if (reach.latencyMs < 800) s += 10;
-    else if (reach.latencyMs < 2000) s += 5;
+const short = s => String(s).slice(0, 140);
+async function fetchPS(st, strat, fresh) {
+  const ck = 'gamon:ps2:' + strat + ':' + st.url;
+  if (!fresh) { const c = readCache(ck); if (c) return { data: c.data, cachedAt: c.t }; }
+  const qs = new URLSearchParams();
+  qs.set('url', st.url);
+  ['performance', 'accessibility', 'best-practices', 'seo'].forEach(c => qs.append('category', c));
+  qs.set('strategy', strat); qs.set('locale', 'id');
+  const key = getKey(); if (key) qs.set('key', key);
+  const to = tsig(70000, st.ctl.signal);
+  let r;
+  try { r = await fetch('https://www.googleapis.com/pagespeedonline/v5/runPagespeed?' + qs.toString(), { signal: to.signal }); }
+  catch (e) {
+    if (st.ctl.signal.aborted) throw { aborted: true };
+    if (to.timedOut()) throw E('TIMEOUT', 'Google kelamaan menjawab (lewat 70 dtk).');
+    throw E('NET', 'Nggak bisa menghubungi Google PageSpeed. Cek koneksi lo.');
+  } finally { to.done(); }
+  if (r.status === 429) throw E('RATE', 'Lighthouse kena rate limit. Coba lagi sekitar 1 menit atau pasang API key Google.');
+  if (!r.ok) {
+    const body = await r.json().catch(() => ({}));
+    const em = (body.error && body.error.message) || '';
+    if (/DOCUMENT_REQUEST/i.test(em)) throw E('DOC', 'Google nggak bisa membuka halaman ini. Pastikan situsnya bisa diakses publik.');
+    if (/key/i.test(em) && (r.status === 400 || r.status === 403)) throw E('KEY', 'API key ditolak Google: ' + short(em));
+    throw E('HTTP', 'Google membalas error ' + r.status + (em ? ': ' + short(em) : '.'));
   }
-  // TTFB from lighthouse
-  if (ps && ps.ttfb) {
-    const m = ps.ttfb.match(/([\d,.]+)/);
-    if (m) {
-      const ms = parseFloat(m[1].replace(/,/g, ''));
-      // displayValue may be in s
-      const msVal = /s/i.test(ps.ttfb) && ms < 10 ? ms * 1000 : ms;
-      if (msVal < 400) s += 15;
-      else if (msVal < 800) s += 10;
-      else if (msVal < 1800) s += 5;
-    }
-  }
-  // SSL
-  if (ssl) {
-    if (ssl.daysRemaining > 30) s += 15;
-    else if (ssl.daysRemaining > 7) s += 8;
-    else if (ssl.daysRemaining > 0) s += 3;
-  }
-  return Math.min(100, Math.max(0, s));
+  const data = parsePS(await r.json());
+  writeCache(ck, data);
+  return { data, cachedAt: null };
 }
-
-/* ══════════════════════════════════════════
-   RENDER RESULTS
-   ══════════════════════════════════════════ */
-function renderResults(r) {
-  // scores
-  if (r.performance.score != null) {
-    setScore('performance', r.performance.score);
-  } else {
-    setField('performance', '—');
-    const el = $('[data-score="performance"]');
-    if (el) { el.textContent = '—'; el.className = 'display text-4xl text-zinc-300 dark:text-zinc-600'; }
-    const b = $('[data-badge="performance"]');
-    if (b) {
-      b.className = 'mt-4 px-3 py-1 rounded-full text-[11px] font-semibold bg-zinc-100 dark:bg-white/10 text-zinc-400';
-      const err = r._errors && r._errors.pageSpeed;
-      b.textContent = err === 'RATE_LIMIT' ? 'Rate limit — coba ~1 menit lagi'
-        : err ? 'PageSpeed gak bisa diakses' : 'Data gak tersedia';
-    }
-  }
-
-  if (r.serverWeb.score != null) setScore('server', r.serverWeb.score);
-
-  if (r.uxQuality.score != null) {
-    setScore('ux', r.uxQuality.score);
-  } else {
-    const el = $('[data-score="ux"]');
-    if (el) { el.textContent = '—'; el.className = 'display text-4xl text-zinc-300 dark:text-zinc-600'; }
-    const b = $('[data-badge="ux"]');
-    if (b) {
-      b.className = 'mt-4 px-3 py-1 rounded-full text-[11px] font-semibold bg-zinc-100 dark:bg-white/10 text-zinc-400';
-      const err = r._errors && r._errors.pageSpeed;
-      b.textContent = err === 'RATE_LIMIT' ? 'Rate limit — coba ~1 menit lagi'
-        : err ? 'PageSpeed gak bisa diakses' : 'Data gak tersedia';
-    }
-  }
-
-  // strategy compare (mobile vs desktop scores)
-  const strat = (r.performance && r.performance.strategy) || {};
-  const sm = strat.mobile ? strat.mobile.score : null;
-  const sd = strat.desktop ? strat.desktop.score : null;
-  if (sm != null || sd != null) {
-    setField('scoreMobile', sm != null ? sm : '—');
-    setField('scoreDesktop', sd != null ? sd : '—');
-    const deltaEl = $('#strategyDelta');
-    if (sm != null && sd != null && sm !== sd) {
-      const diff = sd - sm;
-      deltaEl.textContent = `Desktop ${diff > 0 ? '+' : ''}${diff}`;
-      deltaEl.className = 'px-2.5 py-1 rounded-full text-[11px] font-semibold ' +
-        (diff >= 10 ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400'
-         : diff <= -10 ? 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400'
-         : 'bg-zinc-100 dark:bg-white/10 text-zinc-500 dark:text-zinc-400');
-      deltaEl.classList.remove('hidden');
-    } else {
-      deltaEl.classList.add('hidden');
-    }
-    $('#strategyCompare').classList.remove('hidden');
-    $('#strategyCompare').classList.add('flex');
-  }
-
-  // fields
-  setField('lcp', r.performance.lcp);
-  setField('fcp', r.performance.fcp);
-  setField('totalSize', r.performance.totalSizeDisplay || '—');
-  setField('lcpBig', r.performance.lcp);
-  setField('fcpBig', r.performance.fcp);
-  setField('clsBig', r.uxQuality.cls);
-  setField('cls', r.uxQuality.cls);
-  setField('a11y', r.uxQuality.accessibilityScore != null ? r.uxQuality.accessibilityScore : '—');
-  setField('ttfb', r.serverWeb.ttfb);
-  setField('latency', r.serverWeb.latencyMs != null ? r.serverWeb.latencyMs + ' ms' : '—');
-  setField('https', r.serverWeb.isHttps ? '✓ Secure (HTTPS)' : '✗ No HTTPS');
-
-  // server facts
-  const h = r.serverWeb.hosting;
-  const facts = [];
-  facts.push(factRow('Status', r.serverWeb.status === 'online'
-    ? '<span class="text-emerald-600 dark:text-emerald-400">● Online</span>'
-    : '<span class="text-rose-600 dark:text-rose-400">● Offline</span>'));
-  facts.push(factRow('Latency', r.serverWeb.latencyMs != null ? r.serverWeb.latencyMs + ' ms' : '—', true));
-  facts.push(factRow('TTFB', r.serverWeb.ttfb, true));
-  facts.push(factRow('IP address', h.ip || '—', true));
-  facts.push(factRow('Provider', h.provider || '—'));
-  facts.push(factRow('ASN', h.asn || '—', true));
-  facts.push(factRow('Location', h.location || '—'));
-  if (h.dnsRecords && h.dnsRecords.length) {
-    facts.push(factRow('DNS', h.dnsRecords.map((d) => `<span class="font-mono text-[12px]">${d}</span>`).join('<br>')));
-  }
-  $('#serverFacts').innerHTML = facts.join('');
-
-  // SSL box
-  if (r.serverWeb.ssl) {
-    const s = r.serverWeb.ssl;
-    $('#sslIssuer').textContent = s.issuer;
-    const daysEl = $('#sslDays');
-    daysEl.textContent = s.daysRemaining > 0 ? `${s.daysRemaining} hari lagi` : 'Kadaluarsa';
-    if (s.daysRemaining > 30) {
-      daysEl.className = 'shrink-0 px-3 py-1.5 rounded-full text-[12px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400';
-    } else if (s.daysRemaining > 0) {
-      daysEl.className = 'shrink-0 px-3 py-1.5 rounded-full text-[12px] font-semibold bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400';
-    } else {
-      daysEl.className = 'shrink-0 px-3 py-1.5 rounded-full text-[12px] font-semibold bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-400';
-    }
-    const d = new Date(s.validUntil);
-    $('#sslExpiry').textContent = 'Berlaku sampa ' + d.toLocaleDateString('id-ID', { year: 'numeric', month: 'short', day: 'numeric' });
-  } else {
-    $('#sslIssuer').textContent = 'Sertifikat gak ketemu';
-    $('#sslDays').textContent = '—';
-    $('#sslDays').className = 'shrink-0 px-3 py-1.5 rounded-full text-[12px] font-semibold bg-zinc-100 dark:bg-white/10 text-zinc-400';
-    $('#sslExpiry').textContent = 'crt.sh & Cert Spotter gak nemu data buat domain ini';
-  }
-
-  // CDN badge
-  const cdn = $('#cdnLabel');
-  if (h.isCdn && h.provider) {
-    cdn.textContent = `⚡ Edge / CDN — ${h.provider.split(' ').slice(0, 3).join(' ')}`;
-    cdn.classList.remove('hidden');
-    cdn.classList.add('inline-flex');
-  } else {
-    cdn.classList.add('hidden');
-    cdn.classList.remove('inline-flex');
-  }
-
-  // recommendations
-  const recs = r.uxQuality.recommendations || [];
-  if (recs.length === 0) {
-    $('#recList').innerHTML = `<li class="text-[13px] text-zinc-400 dark:text-zinc-500 py-2">
-      ${r._errors.pageSpeed === 'RATE_LIMIT'
-        ? 'Lighthouse lagi rate-limited — coba lagi 1 menit lagi buat saran fix. Pasang API key Google di halaman awal biar gak kejadian.'
-        : r._errors.pageSpeed
-          ? 'Lighthouse gak bisa diakses sekarang — coba lagi nanti ya.'
-          : 'Gak ada masalah krusial (atau data Lighthouse gak tersedia).'}
-    </li>`;
-  } else {
-    $('#recList').innerHTML = recs.map((rec, i) => `
-      <li class="flex items-start gap-3 p-3 rounded-2xl bg-zinc-50 dark:bg-white/5 border border-black/5 dark:border-white/10">
-        <span class="shrink-0 w-6 h-6 rounded-full bg-accent/10 text-accent text-[11px] font-bold flex items-center justify-center mt-0.5">${i + 1}</span>
-        <div class="min-w-0">
-          <p class="text-[13.5px] font-medium leading-snug">${escapeHtml(rec.title)}</p>
-          ${rec.savings ? `<p class="text-[12px] text-zinc-400 dark:text-zinc-500 mt-0.5 font-medium">${escapeHtml(rec.savings)}</p>` : ''}
-        </div>
-      </li>`).join('');
-  }
-
-  // meta
-  const t = new Date(r.auditedAt);
-  $('#auditMeta').textContent = `Dipantau ${t.toLocaleString('id-ID')} · ${r.targetUrl}`;
-}
-
-function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-}
-
-/* ══════════════════════════════════════════
-   EXPORT JSON
-   ══════════════════════════════════════════ */
-$('#btnExport').addEventListener('click', () => {
-  if (!auditResult) return;
-  const clean = JSON.parse(JSON.stringify(auditResult));
-  delete clean._errors;
-  const blob = new Blob([JSON.stringify(clean, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `gamon-audit-${auditResult.domain}-${auditResult.auditedAt.slice(0, 10)}.json`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  showToast('Report udah ke-download (.json)');
-});
-
-/* ══════════════════════════════════════════
-   EXPORT PDF — browser print dialog (Save as PDF)
-   ══════════════════════════════════════════ */
-$('#btnPdf').addEventListener('click', () => {
-  if (!auditResult) return;
-  window.print();
-  showToast('Pilih "Save as PDF" di dialog print ya');
-});
-
-/* ══════════════════════════════════════════
-   FORM & CHIPS
-   ══════════════════════════════════════════ */
-$('#auditForm').addEventListener('submit', (e) => {
-  e.preventDefault();
-  const raw = $('#urlInput').value;
+async function runPS(st, strat, fresh) {
+  st.ps[strat] = { s: 'load' }; update(st);
   try {
-    normalizeInput(raw);
-    $('#inputError').classList.add('hidden');
-  } catch (err) {
-    $('#inputError').textContent = err.message;
-    $('#inputError').classList.remove('hidden');
+    const r = await fetchPS(st, strat, fresh);
+    if (st !== S) return;
+    st.ps[strat] = { s: 'ok', d: r.data, cachedAt: r.cachedAt };
+  } catch (e) {
+    if (st !== S || (e && e.aborted)) return;
+    st.ps[strat] = { s: 'err', code: e.code || 'ERR', msg: e.message || 'Gagal mengukur.' };
+  }
+  update(st);
+}
+async function chainPS(st, fresh) {
+  await runPS(st, 'mobile', fresh);
+  if (st !== S) return;
+  if (st.ps.mobile.s === 'ok') await runPS(st, 'desktop', fresh);
+  else if (pend(st.ps.desktop.s)) { st.ps.desktop = { s: 'skip' }; update(st); }
+}
+async function retryPS() {
+  const st = S; if (!st) return;
+  st.t0 = Date.now(); st.doneAt = null;
+  if (st.ps.mobile.s !== 'ok') {
+    if (st.ps.desktop.s === 'skip' || st.ps.desktop.s === 'err') st.ps.desktop = { s: 'wait' };
+    await runPS(st, 'mobile', true);
+    if (st !== S) return;
+    if (st.ps.mobile.s === 'ok') await runPS(st, 'desktop', true);
+    else if (pend(st.ps.desktop.s)) { st.ps.desktop = { s: 'skip' }; update(st); }
     return;
   }
-  runAudit(raw).catch((err) => {
-    console.error(err);
-    showToast('Waduh ada yang error — coba lagi ya.');
-    $('#btnAudit').disabled = false;
-    $('#btnAuditLabel').textContent = 'Mulai Pantau';
-    $('#progressSection').classList.add('hidden');
-    $('#idleSection').classList.remove('hidden');
+  await runPS(st, st.strat, true);
+}
+
+/* ════════════ SKOR KOMPOSIT — transparan, hanya dari hasil ukur nyata ════════════
+   Server  = berapa dari cek yang berhasil diukur dan lulus (respons, HTTPS, SSL > 14 hari, TTFB < 800 ms)
+   Overall = Kecepatan 50% + UX 30% + Server 20% (bobot dinormalisasi kalau ada yang tidak tersedia).
+   Tidak dihitung kalau skor Lighthouse tidak ada.                                                  */
+function srvScore(st) {
+  const L = [], re = st.reach.s, measured = re === 'ok' || re === 'timeout' || re === 'fail';
+  if (measured) L.push(re === 'ok');
+  if (st.isHttp) L.push(false); else if (measured) L.push(re === 'ok');
+  if (st.ssl.s === 'ok') L.push(st.ssl.days > 14);
+  const p = st.ps.mobile; if (p.s === 'ok' && p.d.ttfb) L.push(p.d.ttfb.n < 800);
+  if (!L.length) return null;
+  const pass = L.filter(Boolean).length;
+  return { score: Math.round(pass / L.length * 100), pass, n: L.length };
+}
+const srvSettled = st => !pend(st.reach.s) && !pend(st.ssl.s) && !pend(st.ps.mobile.s);
+function overall(st) {
+  const x = st.ps[st.strat]; if (x.s !== 'ok' || x.d.perf == null) return null;
+  const P = [['Kecepatan', x.d.perf, .5]];
+  if (x.d.a11y != null) P.push(['UX', x.d.a11y, .3]);
+  const sv = srvScore(st); if (sv) P.push(['Server', sv.score, .2]);
+  const w = P.reduce((a, p) => a + p[2], 0);
+  return { score: Math.round(P.reduce((a, p) => a + p[1] * p[2], 0) / w), parts: P.map(p => p[0] + ' ' + Math.round(p[2] / w * 100) + '%').join(' · ') };
+}
+
+/* ════════════ RENDER ════════════ */
+const SK = (w, h, extra) => `<span class="sk" style="width:${w};${h ? 'height:' + h + ';' : ''}${extra || ''}"></span>`;
+
+/* — ring + overall — */
+function ring(score, r) {
+  const C = 2 * Math.PI * 52, off = score == null ? C : C * (1 - score / 100);
+  return `<div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="rt" cx="60" cy="60" r="52"/>` +
+    (score == null ? '' : `<circle class="rb" cx="60" cy="60" r="52" style="stroke:var(--${r}-f);stroke-dasharray:${C.toFixed(1)};stroke-dashoffset:${off.toFixed(1)}"/>`) +
+    `</svg><div class="rn"><b class="num">${score == null ? '—' : score}</b><span>/ 100</span></div></div>`;
+}
+function ovHtml(st) {
+  const x = st.ps[st.strat];
+  const waiting = pend(x.s) || (x.s === 'ok' && (pend(st.reach.s) || pend(st.ssl.s) || pend(st.ps.mobile.s)));
+  if (waiting) return `<span class="sk" style="width:132px;height:132px;border-radius:50%;flex:none"></span><div class="ovt">${SK('80%', '1.2em')}${SK('95%', '.9em', 'margin-top:12px')}${SK('60%', '.9em', 'margin-top:8px')}</div>`;
+  const o = overall(st);
+  if (!o) return ring(null) + `<div class="ovt"><p class="ovh">Belum bisa dihitung</p><p class="cap">Skor komposit butuh skor Lighthouse. Ulangi di kartu Fix prioritas.</p></div>`;
+  const r = scoreRate(o.score);
+  const head = r === 'good' ? 'Website lo sehat' : r === 'mid' ? 'Masih ada ruang perbaikan' : 'Perlu dibenahi serius';
+  return ring(o.score, r) + `<div class="ovt"><p class="ovh">${head}</p><p class="cap">Skor komposit GAMON, bukan skor resmi Lighthouse.</p><p class="cap">${o.parts}</p></div>`;
+}
+
+/* — tiga pilar — */
+const pillSk = label => `<p class="eyebrow">${label}</p>${SK('3.5rem', '2.75rem', 'margin:16px 0 12px;border-radius:12px')}${SK('6.5rem', '26px', 'border-radius:999px')}${SK('92%', '1em', 'margin-top:14px')}`;
+const pillNone = (label, line) => `<p class="eyebrow">${label}</p><p class="ps c-n">—</p><span class="pill">Data belum ada</span><p class="pl">${line}</p>`;
+function pfHtml(st) {
+  const x = st.ps[st.strat], L = 'Performance';
+  if (pend(x.s)) return pillSk(L);
+  if (x.s !== 'ok' || x.d.perf == null) return pillNone(L, '— LCP · — FCP · — berat');
+  const d = x.d, r = scoreRate(d.perf), v = m => m ? esc(m.v) : '—';
+  return `<p class="eyebrow">${L}</p><p class="ps num c-${r}">${d.perf}</p><span class="pill ${r}">${verdict(r, true)}</span>` +
+    `<p class="pl"><b>${v(d.lcp)}</b> LCP · <b>${v(d.fcp)}</b> FCP · <b>${v(d.size)}</b> berat</p>`;
+}
+function svHtml(st) {
+  const L = 'Server';
+  if (!srvSettled(st)) return pillSk(L);
+  const sv = srvScore(st);
+  if (!sv) return pillNone(L, '— TTFB · — latency');
+  const r = scoreRate(sv.score), re = st.reach, p = st.ps.mobile;
+  const rp = re.s === 'ok' ? ['good', 'Situs merespons'] : re.s === 'timeout' ? ['bad', 'Tidak merespons'] : re.s === 'blocked' ? ['mid', 'Diblokir browser'] : ['bad', 'Gagal tersambung'];
+  const tt = p.s === 'ok' && p.d.ttfb ? esc(p.d.ttfb.v) : '—';
+  const https = st.isHttp ? 'Tanpa HTTPS' : re.s === 'ok' ? 'HTTPS aktif' : 'HTTPS belum terverifikasi';
+  return `<p class="eyebrow">${L}</p><p class="ps num c-${r}">${sv.score}</p><span class="pill ${r}">${verdict(r, false)}</span><span class="pill ${rp[0]}">${rp[1]}</span>` +
+    `<p class="pl"><b>${tt}</b> TTFB · <b>${re.ms != null ? re.ms + ' ms' : '—'}</b> latency · <b>${https}</b></p><p class="pl">${sv.pass} dari ${sv.n} cek lulus</p>`;
+}
+function uxHtml(st) {
+  const x = st.ps[st.strat], L = 'UX &amp; Accessibility';
+  if (pend(x.s)) return pillSk(L);
+  if (x.s !== 'ok' || x.d.a11y == null) return pillNone(L, '— CLS · — accessibility');
+  const d = x.d, r = scoreRate(d.a11y);
+  return `<p class="eyebrow">${L}</p><p class="ps num c-${r}">${d.a11y}</p><span class="pill ${r}">${verdict(r, false)}</span>` +
+    `<p class="pl"><b>${d.cls ? esc(d.cls.v) : '—'}</b> CLS · <b>${d.a11y}</b> accessibility</p>` +
+    `<p class="pl">Praktik terbaik <b>${d.bp == null ? '—' : d.bp}</b> · SEO <b>${d.seo == null ? '—' : d.seo}</b></p>`;
+}
+function renderSummary() {
+  const st = S;
+  put($('#ovBox'), ovHtml(st));
+  put($('#pfBox'), pfHtml(st));
+  put($('#svBox'), svHtml(st));
+  put($('#uxBox'), uxHtml(st));
+}
+
+/* — metrik & fix — */
+function psErr(x) {
+  let m = x.msg || 'Gagal mengukur.';
+  if (x.s === 'skip') m = 'Dilewati karena skor HP gagal diambil.';
+  const keyBtn = (x.code === 'RATE' || x.code === 'KEY') ? '<button class="btn2" data-act="keyopen">Pasang API key</button>' : '';
+  return `<div class="err"><p class="cap" style="font-size:14px">${esc(m)}</p><div class="acts"><button class="btn2" data-act="retry-ps">Ulangi</button>${keyBtn}</div></div>`;
+}
+function cwvHtml(st, x) {
+  const tileSk = `<div class="tile">${SK('40%', '12px')}${SK('60%', '1.5rem', 'margin:10px 0 8px')}${SK('75%', '12px')}</div>`;
+  if (pend(x.s)) return `<div class="tiles">${tileSk.repeat(4)}</div><p class="cap tn" role="status">${x.s === 'wait' ? 'Menunggu skor HP selesai dulu, biar hemat kuota.' : 'Mengukur di server Google · biasanya 15–40 dtk'}</p>`;
+  const t = (k, desc, m) => { const r = m ? rateS(m.s) : 'n'; return `<div class="tile"><p class="eyebrow">${k}</p><p class="tv num c-${r}">${m ? esc(m.v) : '—'}</p><p class="cap">${desc}${r !== 'n' ? ' · <b class="c-' + r + '">' + WORD[r] + '</b>' : ''}</p></div>`; };
+  const d = x.s === 'ok' ? x.d : {};
+  const sim = st.strat === 'mobile' ? 'HP kelas menengah, jaringan 4G lambat' : 'desktop, jaringan broadband';
+  const cache = x.cachedAt ? ` Dari cache ${ago(x.cachedAt)} · <button class="lnk" data-act="retry-ps" style="min-height:32px">Cek ulang</button>` : '';
+  return `<div class="tiles">${t('LCP', 'largest content', d.lcp)}${t('FCP', 'first paint', d.fcp)}${t('CLS', 'layout stability', d.cls)}${t('TBT', 'main thread', d.tbt)}</div>` +
+    (x.s === 'ok' ? `<p class="cap tn">Simulasi Google: ${sim}. LCP dan CLS termasuk Core Web Vitals, TBT mewakili INP di lab.${cache}</p>` : '');
+}
+function fixHtml(x) {
+  if (x.s === 'ok') {
+    if (x.d.perf == null && !x.d.fixes.length) return `<div class="err"><p class="cap" style="font-size:14px">Lighthouse tidak memberi skor, halaman gagal dimuat penuh saat diukur.</p><div class="acts"><button class="btn2" data-act="retry-ps">Ulangi</button></div></div>`;
+    if (!x.d.fixes.length) return '<p class="cap" style="margin-top:12px;font-size:14px">Lighthouse nggak menemukan masalah besar.</p>';
+    return '<ol>' + x.d.fixes.map((f, i) =>
+      `<li class="fx"><span class="n">${i + 1}</span><div><p class="t">${esc(f.t)}</p><p class="cap">${esc(f.cat)}${f.sv ? ' · ' + esc(f.sv) : ''}</p></div></li>`).join('') + '</ol>';
+  }
+  if (pend(x.s)) {
+    const s = `<li class="fx">${SK('20px', '20px', 'border-radius:50%')}<div>${SK('85%')}${SK('35%', '.8em', 'margin-top:8px')}</div></li>`;
+    return '<ol>' + s.repeat(4) + '</ol>';
+  }
+  return psErr(x);
+}
+function renderPS() {
+  const st = S, x = st.ps[st.strat];
+  put($('#cwvBox'), cwvHtml(st, x));
+  put($('#fixBox'), fixHtml(x));
+  document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.s === st.strat)));
+}
+
+/* — server & hosting: tiap baris punya state sendiri — */
+const R = (dt, dd, hint) => `<dt>${dt}</dt><dd>${dd}${hint ? `<span class="cap d">${hint}</span>` : ''}</dd>`;
+const RB = act => ` <button class="lnk" data-act="${act}" style="min-height:32px">Ulangi</button>`;
+function srvHtml(st) {
+  const o = {}, re = st.reach, ps = st.ps.mobile, d = st.dns, g = st.geo;
+
+  o.conn = re.s === 'load' ? R('Connection', SK('5rem'))
+    : re.s === 'ok' ? R('Connection', '<span class="c-good">Merespons</span>')
+    : re.s === 'timeout' ? R('Connection', `<span class="c-bad">Tidak merespons</span>${RB('retry-reach')}`, 'Lewat 12 dtk tanpa jawaban. Situsnya mungkin sangat lambat.')
+    : re.s === 'blocked' ? R('Connection', '<span class="c-mid">Diblokir browser</span>', 'Halaman ini HTTPS, jadi browser menolak membuka situs HTTP.')
+    : R('Connection', `<span class="c-bad">Gagal tersambung</span>${RB('retry-reach')}`, 'Jaringan putus atau sertifikat HTTPS bermasalah.');
+  o.lat = re.s === 'load' ? R('Latency', SK('4rem')) : re.s === 'ok' ? R('Latency', `<span class="mono num">${re.ms} ms</span>`, 'Dari browser lo, 1× ukur.') : R('Latency', '—');
+
+  if (pend(ps.s)) o.ttfb = R('TTFB', SK('4rem'));
+  else if (ps.s === 'ok' && ps.d.ttfb) o.ttfb = R('TTFB', `<span class="mono num">${esc(ps.d.ttfb.v)}</span>`, 'Diukur Google (simulasi HP).');
+  else o.ttfb = R('TTFB', '—');
+
+  o.https = st.isHttp ? R('HTTPS', '<span class="c-bad">Tidak aktif</span>')
+    : re.s === 'load' ? R('HTTPS', SK('4rem'))
+    : re.s === 'ok' ? R('HTTPS', '<span class="c-good">Aktif</span>')
+    : R('HTTPS', '<span class="c-mid">Belum terverifikasi</span>');
+
+  const ip = d.s === 'ok' ? (d.a || []).find(isV4) : null;
+  o.ip = d.s === 'load' ? R('IP address', SK('7rem')) : ip ? R('IP address', `<span class="mono">${esc(ip)}</span>`) : R('IP address', '—');
+
+  if (g.s === 'load') { o.host = R('Provider', SK('6rem')); o.asn = R('ASN', SK('4rem')); o.loc = R('Location', SK('8rem')); }
+  else if (g.s === 'ok') {
+    o.host = R('Provider', esc(g.provider));
+    o.asn = R('ASN', g.asn ? `<span class="mono">${esc(g.asn.replace(/^AS/i, ''))}</span>` : '—');
+    o.loc = R('Location', esc(g.loc || '—'), 'Lokasi IP, bisa jadi edge CDN.');
+  } else if (g.s === 'err') { o.host = R('Provider', `<span class="c-bad">Gagal diambil</span>${RB('retry-geo')}`); o.asn = R('ASN', '—'); o.loc = R('Location', '—'); }
+  else { o.host = R('Provider', '—'); o.asn = R('ASN', '—'); o.loc = R('Location', '—'); }
+
+  if (d.s === 'load') o.dns = R('DNS', SK('7rem'));
+  else if (d.s === 'ok') {
+    const L = d.a.map(x => `<span class="mono">${esc(x)}</span>`).concat(d.c.map(x => `<span class="mono">CNAME ${esc(x)}</span>`));
+    o.dns = R('DNS', L.length ? L.join('<br>') : 'Tidak ada record A');
+  } else o.dns = R('DNS', `<span class="c-bad">Gagal diambil</span>${RB('retry-dns')}`);
+  return o;
+}
+function sslHtml(st) {
+  const s = st.ssl, hd = '<p class="eyebrow">SSL certificate</p>';
+  if (s.s === 'load') return `<div style="flex:1">${hd}${SK('55%', '1.2em', 'margin-top:8px')}${SK('70%', '.9em', 'margin-top:8px')}</div>${SK('5.5rem', '26px', 'border-radius:999px')}`;
+  if (s.s === 'ok') {
+    const c = s.days > 30 ? 'good' : s.days > 7 ? 'mid' : 'bad';
+    return `<div>${hd}<p class="ssn">${esc(s.issuer)}</p><p class="mono cap" style="margin-top:2px">Berlaku sampai ${fDate(s.until)}</p><p class="cap" style="margin-top:4px">Sertifikat terbaru di log publik.</p></div><span class="pill ${c}">${s.days > 0 ? s.days + ' hari lagi' : 'Kedaluwarsa'}</span>`;
+  }
+  if (s.s === 'none') return `<div>${hd}<p class="ssn">Tidak ditemukan</p><p class="cap">Belum ada di crt.sh maupun Cert Spotter.</p></div>`;
+  return `<div>${hd}<p class="ssn c-bad">Gagal diambil</p><p class="cap">crt.sh dan Cert Spotter tidak menjawab.</p></div><button class="btn2" data-act="retry-ssl">Ulangi</button>`;
+}
+function renderServer() {
+  const st = S, h = srvHtml(st);
+  ROWS.forEach(k => put($(`.sr[data-k="${k}"]`), h[k]));
+  put($('#sslBox'), sslHtml(st));
+  put($('#cdnBox'), st.geo.s === 'ok' && st.geo.cdn ? `<span class="pill good">Edge / CDN · ${esc(st.geo.provider)}</span>` : '');
+}
+
+/* — kepala laporan: hitungan check yang NYATA — */
+let tm = null;
+function setTimer(on) {
+  if (on && !tm) tm = setInterval(tickTime, 1000);
+  if (!on && tm) { clearInterval(tm); tm = null; }
+}
+function tickTime() {
+  if (!S) return setTimer(false);
+  $('#stTime').textContent = Math.round((Date.now() - S.t0) / 1000) + ' dtk';
+}
+function renderHead() {
+  const st = S, p = pendCount(st), n = 6 - p;
+  const errs = [st.reach, st.dns, st.ssl, st.geo, st.ps.mobile, st.ps.desktop].filter(x => x.s === 'err' || x.s === 'fail' || x.s === 'timeout').length;
+  $('#stCount').textContent = p > 0 ? `Mengecek · ${n} dari 6 selesai` : (errs ? `Selesai · ${errs} gagal diukur` : 'Selesai');
+  $('#bCancel').hidden = p === 0;
+  $('#bRecheck').hidden = p > 0;
+  if (p > 0) { setTimer(true); tickTime(); }
+  else {
+    setTimer(false);
+    if (!st.doneAt) st.doneAt = Date.now();
+    $('#stTime').textContent = Math.round((st.doneAt - st.t0) / 1000) + ' dtk';
+  }
+}
+
+/* ════════════ EXPORT ════════════ */
+function buildExport() {
+  const st = S, pick = x => {
+    if (x.s !== 'ok') return null;
+    const d = x.d, v = m => m ? m.v : null;
+    return { score: d.perf, accessibility: d.a11y, bestPractices: d.bp, seo: d.seo, lcp: v(d.lcp), fcp: v(d.fcp), cls: v(d.cls), tbt: v(d.tbt), totalSize: v(d.size), ttfb: v(d.ttfb), fixes: d.fixes, fromCache: !!x.cachedAt };
+  };
+  const o = overall(st), sv = srvScore(st);
+  return {
+    auditedAt: new Date(st.t0).toISOString(), targetUrl: st.url, domain: st.host,
+    partial: pendCount(st) > 0,
+    gamonScore: { overall: o ? o.score : null, weights: o ? o.parts : null, server: sv ? { score: sv.score, passed: sv.pass, checks: sv.n } : null, note: 'Skor komposit GAMON, bukan skor resmi Lighthouse.' },
+    performance: { mobile: pick(st.ps.mobile), desktop: pick(st.ps.desktop), source: 'Google PageSpeed Insights (Lighthouse, simulasi)' },
+    serverWeb: {
+      responds: st.reach.s, latencyMsFromBrowser: st.reach.ms || null,
+      isHttps: !st.isHttp && st.reach.s === 'ok',
+      ssl: st.ssl.s === 'ok' ? { issuer: st.ssl.issuer, validUntil: st.ssl.until.toISOString(), daysRemaining: st.ssl.days, note: 'sertifikat terbaru di log publik' } : null,
+      dns: st.dns.s === 'ok' ? { a: st.dns.a, cname: st.dns.c } : null,
+      hosting: st.geo.s === 'ok' ? { provider: st.geo.provider, asn: st.geo.asn, ipLocation: st.geo.loc, isCdn: st.geo.cdn } : null
+    }
+  };
+}
+function say(t) { $('#saveMsg').textContent = t; const m = $('#expMsg'); m.hidden = !t; m.textContent = t; }
+function openSave() {
+  if (!S) return;
+  $('#saveNote').textContent = pendCount(S) > 0 ? 'Sebagian pengecekan masih jalan, jadi laporan belum lengkap.' : '';
+  $('#saveMsg').textContent = '';
+  openD($('#dSave'));
+}
+function downloadJson() {
+  if (!S) return;
+  try {
+    const blob = new Blob([JSON.stringify(buildExport(), null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `gamon-${S.host}-${new Date(S.t0).toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    say('JSON diunduh. Kalau nggak muncul, pakai "Simpan" lalu "Salin JSON".');
+  } catch (e) { say('Gagal mengunduh. Coba "Simpan" lalu "Salin JSON".'); }
+}
+async function copyJson() {
+  if (!S) return;
+  try { await navigator.clipboard.writeText(JSON.stringify(buildExport(), null, 2)); say('JSON disalin.'); }
+  catch (e) { say('Browser menolak akses clipboard.'); }
+}
+
+/* ════════════ DIALOG ════════════ */
+function openD(d) { if (d.showModal) d.showModal(); else d.setAttribute('open', ''); }
+document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => {
+  const r = d.getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close();
+}));
+function keyStatus(t) { $('#keySt').textContent = t || (getKey() ? 'Key aktif. Kuota pribadi lo dipakai.' : 'Belum ada key. Pakai kuota anonim.'); }
+function openKey() { $('#keyIn').value = ''; keyStatus(); openD($('#dKey')); }
+
+/* ════════════ EVENT ════════════ */
+function go(raw) {
+  const err = $('#err');
+  try { const n = normalize(raw); err.hidden = true; begin(n, false); }
+  catch (e) { err.textContent = e.message; err.hidden = false; }
+}
+$('#form').addEventListener('submit', e => { e.preventDefault(); go($('#url').value); });
+
+let pre = false;
+$('#url').addEventListener('focus', () => {
+  if (pre) return; pre = true;
+  ['https://www.googleapis.com', 'https://cloudflare-dns.com', 'https://crt.sh'].forEach(h => {
+    const l = document.createElement('link'); l.rel = 'preconnect'; l.href = h; l.crossOrigin = 'anonymous'; document.head.appendChild(l);
   });
+}, { once: true });
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const a = b.dataset.act;
+  if (b.tagName === 'A') e.preventDefault();
+  const re = fn => { if (S) { S.t0 = Date.now(); S.doneAt = null; fn(S); } };
+  switch (a) {
+    case 'home': goHome(false); break;
+    case 'focus': focusInput(); break;
+    case 'chip': $('#url').value = b.dataset.u; go(b.dataset.u); break;
+    case 'seg': if (S) { S.strat = b.dataset.s; renderPS(); renderSummary(); } break;
+    case 'cancel': goHome(true); break;
+    case 'recheck': if (S) begin({ url: S.url, host: S.host, isHttp: S.isHttp }, true); break;
+    case 'save': openSave(); break;
+    case 'json': downloadJson(); break;
+    case 'copy': copyJson(); break;
+    case 'print': window.print(); break;
+    case 'keyopen': openKey(); break;
+    case 'keysave': {
+      const v = $('#keyIn').value.trim();
+      if (!v) { keyStatus('Masukin key-nya dulu.'); break; }
+      keyStatus(ls.set('gamon-ps-key', v) ? 'Key disimpan. Klik "Ulangi" buat pakai key ini.' : 'Browser ini nggak bisa nyimpen key.');
+      $('#keyIn').value = ''; break;
+    }
+    case 'keyclear': ls.del('gamon-ps-key'); $('#keyIn').value = ''; keyStatus('Key dihapus. Balik ke kuota anonim.'); break;
+    case 'close': b.closest('dialog').close(); break;
+    case 'retry-ps': retryPS(); break;
+    case 'retry-reach': re(runReach); break;
+    case 'retry-dns': if (S) { S.t0 = Date.now(); S.doneAt = null; S.geo = { s: 'load' }; runDns(S).then(() => runGeo(S)); } break;
+    case 'retry-geo': re(runGeo); break;
+    case 'retry-ssl': re(runSsl); break;
+  }
 });
 
-$$('.chip').forEach((chip) => {
-  chip.addEventListener('click', () => {
-    $('#urlInput').value = chip.dataset.url;
-    $('#urlInput').focus();
-    $('#inputError').classList.add('hidden');
-  });
-});
+/* ════════════ INTRO: marquee ganda + reveal + loop hanya saat terlihat ════════════ */
+(function initIntro() {
+  const mq = $('#mqIn'); if (mq) mq.innerHTML += mq.innerHTML;
+  const els = document.querySelectorAll('[data-io]');
+  if (!('IntersectionObserver' in window)) { els.forEach(e => e.classList.add('seen', 'live')); return; }
+  const io = new IntersectionObserver(es => es.forEach(en => {
+    en.target.classList.toggle('live', en.isIntersecting);
+    if (en.isIntersecting) en.target.classList.add('seen');
+  }), { threshold: .15, rootMargin: '0px 0px -5% 0px' });
+  els.forEach(e => io.observe(e));
+})();
 </script>
 </body>
 </html>
