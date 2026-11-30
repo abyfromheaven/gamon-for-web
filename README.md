@@ -3,6 +3,7 @@
 <img src="docs/banner.svg" alt="GAMON — Know your site. In one click." width="100%"/>
 
 # GAMON
+## (Gagal Move-on dari Website Lemot)
 
 **Website performance, server health & UX audit — in one click.**
 
