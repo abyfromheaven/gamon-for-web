@@ -1,10 +1,10 @@
 \<div align="center"\>
 
-\<img src="banner.svg" alt="PANTAUIN — On-Demand Web Performance, Server \& UX Audit" width="100%"\>
+\<img src="banner.svg" alt="GAMON — On-Demand Web Performance, Server \& UX Audit" width="100%"\>
 
 ### Product Requirements Document (PRD)
 
-[Platform](https://developers.google.com/apps-script) [License: MIT](https://github.com/abyfromheaven/PANTAUIN) [PRD Version](#) [Status](#) [Frontend](#6-data-model--tech-stack) [Processing](#1-problem--goal) [APIs](#api-reference) [No%20Database](#3-scope--non-goals)
+[Platform](https://developers.google.com/apps-script) [License: MIT](https://github.com/abyfromheaven/GAMON) [PRD Version](#) [Status](#) [Frontend](#6-data-model--tech-stack) [Processing](#1-problem--goal) [APIs](#api-reference) [No%20Database](#3-scope--non-goals)
 
 **Audit performa website, kesehatan server web, dan kualitas UX — sekali klik, tanpa login, tanpa kuota GAS.**
 
@@ -86,7 +86,7 @@ sequenceDiagram
 
     U->>G: Buka URL Web App
     G-->>U: Render Index.html (sekali saja)
-    U->>B: Masukkan URL website + klik "Mulai Pantauin"
+    U->>B: Masukkan URL website + klik "Mulai Gamon"
     B->>B: Validasi & normalisasi URL<br/>(blokir IP lokal/privat)
     par Tahap 1 — Paralel (4 Task)
         B->>A: HTTP Reachability (no-cors, 5s timeout)
@@ -152,6 +152,33 @@ sequenceDiagram
 - \[x\] Menggunakan `Blob API` bawaan browser untuk mengunduh file `.json` berisi seluruh hasil audit 3 pilar (muncul setelah proses audit selesai).
 - \[x\] Menyediakan tombol *Dark Mode / Light Mode toggle* dengan preferensi tersimpan di `localStorage` (default: *Light Mode*).
 
+### Fitur 7 — Responsive Design *(PC, Laptop, Tablet, HP)*
+
+> Tampilan aplikasi harus nyaman di semua ukuran layar tanpa halaman terpisah.
+
+- \[x\] Layout *fluid* berbasis breakpoint Tailwind (`1 / 2 / 3 kolom` mengikuti lebar layar): HP 1 kolom, tablet 2 kolom, laptop/PC 3 kolom.
+- \[x\] Input font-size minimal `16px` agar iOS tidak auto-zoom saat fokus.
+- \[x\] Target sentuh *(touch target)* chip & tombol diperbesar di layar kecil (`touch-manipulation`).
+- \[x\] Progress steps menyesuaikan kolom: 2 (HP) → 3 (tablet) → 6 (desktop).
+- \[x\] Nav, footer, dan kartu hasil menumpuk vertikal di HP, melebar mulai breakpoint `sm`/`md`/`lg`.
+
+### Fitur 8 — Export Laporan PDF
+
+> Menyediakan unduhan laporan dalam format PDF selain `.json`.
+
+- \[x\] Tombol **PDF** muncul bersama tombol *Export JSON* setelah audit selesai.
+- \[x\] Menggunakan `window.print()` + `@media print` bawaan browser *(zero dependency)* — pengguna memilih *Save as PDF* di dialog print.
+- \[x\] Stylesheet cetak menyembunyikan nav, form, progress, idle state & toast; hasil audit dicetak rapi dengan kontras terang.
+
+### Fitur 9 — Perbandingan Skor Mobile vs Desktop *(PageSpeed `strategy`)*
+
+> Melihat selisih performa website di HP dibanding laptop/PC.
+
+- \[x\] Memanggil PageSpeed Insights v5 **dua kali paralel**: `strategy=mobile` dan `strategy=desktop`.
+- \[x\] Menampilkan skor HP & Desktop berdampingan di kartu Performance beserta badge selisih (`Desktop +12`, dll).
+- \[x\] Skor utama kartu Performance tetap **mobile** (sesuai fokus PRD); skor desktop adalah pembanding.
+- \[x\] Kegagalan salah satu strategy tidak membatalkan audit — skor yang tersedia tetap ditampilkan.
+
 ---
 
 ## 6. Data Model \& Tech Stack
@@ -165,10 +192,14 @@ sequenceDiagram
     "targetUrl": "string (e.g., https://example.com)",
     "domain": "string (e.g., example.com)",
     "performance": {
-      "score": "number (0-100)",
+      "score": "number (0-100, strategy=mobile)",
       "lcp": "string (e.g., 1.8 s)",
       "fcp": "string (e.g., 0.9 s)",
-      "totalSizeKb": "number"
+      "totalSizeKb": "number",
+      "strategy": {
+        "mobile":  { "score": "number|null", "error": "string|null" },
+        "desktop": { "score": "number|null", "error": "string|null" }
+      }
     },
     "serverWeb": {
       "status": "online | offline",
@@ -220,7 +251,7 @@ Semua endpoint dipanggil langsung dari browser, gratis tanpa API Key.
 
 | # | Provider | Endpoint | Kegunaan | CORS |
 | --- | --- | --- | --- | --- |
-| 1 | **Google PageSpeed Insights v5** | `https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=<url>&category=performance&category=accessibility&strategy=mobile` | Skor Performa, UX/Accessibility, LCP, FCP, CLS, TTFB, \& saran perbaikan | ✅ `*` |
+| 1 | **Google PageSpeed Insights v5** | `…&category=performance&category=accessibility&strategy=mobile` **dan** `…&strategy=desktop` | Skor Performa, UX/Accessibility, LCP, FCP, CLS, TTFB, \& saran perbaikan | ✅ `*` |
 | 2 | **Cloudflare DoH** | `https://cloudflare-dns.com/dns-query?name=<domain>&type=<TYPE>` <br>Header: `Accept: application/dns-json` | Record DNS utama (`A` dan `CNAME`) | ✅ `*` |
 | 3 | **crt.sh** | `https://crt.sh/?q=<domain>&output=json` | Info penerbit (*issuer*) dan masa berlaku sertifikat SSL | ✅ `*` |
 | 4 | **ipapi.co** | `https://ipapi.co/<ip>/json/` | Deteksi Hosting Provider/ISP, ASN, kota, dan negara server | ✅ |
@@ -261,7 +292,7 @@ Semua endpoint dipanggil langsung dari browser, gratis tanpa API Key.
 
 #### Tata Letak \& Interaksi
 
-- **Top Navigation \& Hero Search:** Header super ringkas berisi nama **PANTAUIN**, tombol *Dark Mode toggle*, tombol *GitHub*, dan tombol *Export JSON* *(muncul setelah audit selesai)*. Di bawahnya kolom pencarian lebar berbentuk kapsul (*pill search bar*) dengan tombol **"Mulai Pantauin"** dan 3 *quick chips* contoh website.
+- **Top Navigation \& Hero Search:** Header super ringkas berisi nama **GAMON**, tombol *Dark Mode toggle*, tombol *GitHub*, dan tombol *Export JSON* *(muncul setelah audit selesai)*. Di bawahnya kolom pencarian lebar berbentuk kapsul (*pill search bar*) dengan tombol **"Mulai Gamon"** dan 3 *quick chips* contoh website.
 - **Bento Grid 3 Pilar:**
     - *Baris Atas (3 Kartu Skor Utama):* **Skor Performa**, **Status Server \& SSL**, dan **Skor UX \& Mobile**.
     - *Baris Bawah (2 Kolom Detail):* Kolom kiri berisi **Metrik Server \& Hosting** (*TTFB*, *Hosting Provider*, Lokasi Server, Masa Berlaku SSL); Kolom kanan berisi **Core Web Vitals \& Saran Perbaikan Praktis** (*LCP*, *FCP*, *CLS*, dan daftar rekomendasi).
@@ -273,7 +304,7 @@ Semua endpoint dipanggil langsung dari browser, gratis tanpa API Key.
 ├── README.md          # README utama repo
 ├── docs/
 │   ├── banner.svg     # Banner header README/PRD
-│   └── PRD-PANTAUIN.md # Dokumen ini
+│   └── PRD-GAMON.md # Dokumen ini
 ├── appsscript.json    # Manifest GAS (V8 runtime, webapp)
 ├── .clasp.json        # Konfigurasi clasp
 ├── Code.gs            # Entry point doGet() — hanya menyajikan Index.html
@@ -327,7 +358,7 @@ flowchart TB
 
 #### Urutan Proses Eksekusi (Execution Pipeline)
 
-1. **Tahap 1 — Eksekusi Paralel Awal (`Promise.allSettled`):** Begitu tombol **"Mulai Pantauin"** diklik, browser menjalankan 4 tugas secara bersamaan:
+1. **Tahap 1 — Eksekusi Paralel Awal (`Promise.allSettled`):** Begitu tombol **"Mulai Gamon"** diklik, browser menjalankan 4 tugas secara bersamaan:
     - Mengukur keterjangkauan \& *latency* HTTP ke `targetUrl` (`mode: 'no-cors'`).
     - Mengambil DNS Records (`A`, `CNAME`) dari **Cloudflare DoH**.
     - Mengambil informasi penerbit dan masa berlaku sertifikat SSL dari **crt.sh**.

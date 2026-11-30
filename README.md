@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="docs/banner.svg" alt="PANTAUIN — Know your site. In one click." width="100%"/>
+<img src="docs/banner.svg" alt="GAMON — Know your site. In one click." width="100%"/>
 
-# PANTAUIN
+# GAMON
 
 **Website performance, server health & UX audit — in one click.**
 
@@ -10,8 +10,8 @@ No login. No database. No quota. Runs **100% in your browser**, hosted free on G
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-0071E3.svg)](LICENSE)
 [![Apps Script](https://img.shields.io/badge/Google%20Apps%20Script-V8-4285F4.svg)](https://developers.google.com/apps-script)
-[![Open Source](https://img.shields.io/badge/Open%20Source-♥-ff6b6b.svg)](https://github.com/abyfromheaven/PANTAUIN)
-[![PRD](https://img.shields.io/badge/PRD-Docs-blueviolet.svg)](docs/PRD-PANTAUIN.md)
+[![Open Source](https://img.shields.io/badge/Open%20Source-♥-ff6b6b.svg)](https://github.com/abyfromheaven/GAMON)
+[![PRD](https://img.shields.io/badge/PRD-Docs-blueviolet.svg)](docs/PRD-GAMON.md)
 [![Client-Side](https://img.shields.io/badge/Processing-100%25%20client--side-brightgreen.svg)](#-how-it-works)
 
 [Features](#-what-you-get) · [How it works](#-how-it-works) · [Quick start](#-quick-start) · [Tech](#️-tech-stack) · [Contributing](#-contributing)
@@ -39,8 +39,10 @@ Online/offline + latency, **TTFB**, HTTPS status, cert **issuer & days remaining
 Accessibility score, **CLS** (layout stability), and **top fix suggestions** written in plain language — no jargon walls.
 
 ### 🎁 Bonus
+- 📱 **Responsive** — works on HP, tablet, laptop & PC (fluid 1→2→3 col grid)
+- ⚖️ **HP vs Desktop score** — PageSpeed run twice (`strategy=mobile` + `strategy=desktop`) with delta badge
 - 🌗 Dark / Light mode (persisted)
-- ⬇️ **Export** full audit as `.json`
+- ⬇️ **Export** as `.json` or **PDF** (print dialog → Save as PDF)
 - 🚫 Private IPs & `localhost` blocked
 - 🧩 One API failing ≠ whole audit fails
 
@@ -52,7 +54,7 @@ Accessibility score, **CLS** (layout stability), and **top fix suggestions** wri
 
 ## 🖼️ Preview
 
-<img src="docs/ui-preview.svg" alt="PANTAUIN bento grid UI preview" width="100%"/>
+<img src="docs/ui-preview.svg" alt="GAMON bento grid UI preview" width="100%"/>
 
 <sub>Clean bento grid · Apple-style typography · glassmorphism — no neon cyberpunk slop.</sub>
 
@@ -60,18 +62,18 @@ Accessibility score, **CLS** (layout stability), and **top fix suggestions** wri
 
 ## ⚙️ How it works
 
-<img src="docs/architecture.svg" alt="PANTAUIN architecture diagram" width="100%"/>
+<img src="docs/architecture.svg" alt="GAMON architecture diagram" width="100%"/>
 
 **The golden rule:** Google Apps Script only serves `Index.html` **once**. After that, your browser does everything — so we never burn GAS `UrlFetchApp` quota (there is none to burn).
 
 | # | Provider | What it gives us | Key needed? |
 | - | -------- | ---------------- | ----------- |
-| 1 | [PageSpeed Insights v5](https://developers.google.com/speed/docs/insights/v5/get-started) | Scores, CWV, TTFB, fixes | ❌ |
+| 1 | [PageSpeed Insights v5](https://developers.google.com/speed/docs/insights/v5/get-started) | Scores, CWV, TTFB, fixes — run with `strategy=mobile` + `strategy=desktop` | ❌ |
 | 2 | [Cloudflare DoH](https://developers.cloudflare.com/1.1.1.1/dns-over-https/json-format/) | DNS `A` & `CNAME` | ❌ |
 | 3 | [crt.sh](https://crt.sh/) | SSL issuer & expiry | ❌ |
 | 4 | [ipapi.co](https://ipapi.co/) | Hosting, ASN, geo | ❌ |
 
-**Pipeline:** validate URL → `Promise.allSettled` (4 parallel checks) → extract IPv4 → geo lookup (optional) → aggregate in memory → render → export.
+**Pipeline:** validate URL → `Promise.allSettled` (5 parallel checks: reach, DNS, SSL, PageSpeed ×2) → extract IPv4 → geo lookup (optional) → aggregate in memory → render → export `.json` / PDF.
 
 ---
 
@@ -85,8 +87,8 @@ Accessibility score, **CLS** (layout stability), and **top fix suggestions** wri
 ### 1. Clone & login
 
 ```bash
-git clone https://github.com/abyfromheaven/PANTAUIN.git
-cd PANTAUIN
+git clone https://github.com/abyfromheaven/GAMON.git
+cd GAMON
 clasp login
 ```
 
@@ -101,7 +103,7 @@ clasp push
 ### 3. Deploy as Web App
 
 ```bash
-clasp deploy --description "PANTAUIN"
+clasp deploy --description "GAMON"
 ```
 
 Or via the editor: **Deploy → New deployment → Web app**
@@ -125,7 +127,7 @@ Paste any public site → hit **Start Audit** → read your scores → export JS
 | Design | Apple HIG–inspired · system fonts · glass surfaces |
 
 ```
-PANTAUIN/
+GAMON/
 ├── Code.gs              # doGet() — serves Index.html (~7 lines)
 ├── Index.html           # UI + full client-side audit engine
 ├── appsscript.json      # Manifest (V8, Asia/Jakarta)
@@ -135,7 +137,7 @@ PANTAUIN/
 │   ├── banner.svg
 │   ├── architecture.svg
 │   ├── ui-preview.svg
-│   └── PRD-PANTAUIN.md  # Full product requirements
+│   └── PRD-GAMON.md  # Full product requirements
 └── README.md
 ```
 
@@ -202,15 +204,15 @@ Please keep the hard rules intact:
 Released under the [MIT License](LICENSE) — free to use, fork & ship.
 
 ```text
-MIT · © PANTAUIN contributors
+MIT · © GAMON contributors
 ```
 
 ---
 
 <div align="center">
 
-**PANTAUIN** — pantau (to monitor) + in. Know your site, in one click.
+**GAMON** — pantau (to monitor) + in. Know your site, in one click.
 
-<img src="docs/banner.svg" alt="PANTAUIN" width="100%"/>
+<img src="docs/banner.svg" alt="GAMON" width="100%"/>
 
 </div>

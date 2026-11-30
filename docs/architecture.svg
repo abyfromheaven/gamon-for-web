@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="520" viewBox="0 0 960 520" role="img" aria-label="PANTAUIN system architecture: GAS serves HTML once, browser runs all four APIs in parallel">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="520" viewBox="0 0 960 520" role="img" aria-label="GAMON system architecture: GAS serves HTML once, browser runs all four APIs in parallel">
   <defs>
     <style>
       .t { font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; }
@@ -15,7 +15,7 @@
   <rect width="960" height="520" fill="#fafafa"/>
 
   <!-- Title -->
-  <text class="t" x="40" y="44" font-size="22" font-weight="700" fill="#1d1d1f" letter-spacing="-0.5">How PANTAUIN works</text>
+  <text class="t" x="40" y="44" font-size="22" font-weight="700" fill="#1d1d1f" letter-spacing="-0.5">How GAMON works</text>
   <text class="t" x="40" y="70" font-size="14" fill="#6e6e73">One page load from GAS. Everything else runs in your browser — zero backend quota.</text>
 
   <!-- Browser box -->

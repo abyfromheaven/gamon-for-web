@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420" role="img" aria-label="PANTAUIN — Website Performance, Server and UX Audit">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420" role="img" aria-label="GAMON — Website Performance, Server and UX Audit">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#F5F5F7"/>
@@ -44,7 +44,7 @@
       <rect x="0" y="0" width="56" height="56" rx="16" fill="#0071E3"/>
       <path d="M14 28h8l5-14 6 26 5-14h8" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
     </g>
-    <text class="display" x="72" y="38" font-size="30" fill="#1d1d1f">PANTAUIN</text>
+    <text class="display" x="72" y="38" font-size="30" fill="#1d1d1f">GAMON</text>
 
     <!-- Headline -->
     <text class="display" x="0" y="130" font-size="64" fill="#1d1d1f">Know your site.</text>
