@@ -552,6 +552,8 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const E = (code, msg) => Object.assign(new Error(msg), { code });
 const isV4 = x => /^\d{1,3}(\.\d{1,3}){3}$/.test(x);
+/* Pecah skema URL agar HtmlService GAS tidak mengubah `//` di inline script. */
+const HTTPS = 'https:' + '/'.repeat(2);
 
 const fMs  = n => n < 1000 ? Math.round(n) + ' ms' : (n / 1000).toFixed(1).replace('.', ',') + ' dtk';
 const fKb  = n => n >= 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.round(n / 1024) + ' KB';
@@ -602,7 +604,7 @@ async function getJ(url, st, ms, init) {
 function normalize(raw) {
   let s = (raw || '').trim().replace(/^["']|["']$/g, '');
   if (!s) throw new Error('Tempel URL dulu ya.');
-  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(s)) s = 'https://' + s;
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(s)) s = HTTPS + s;
   let u; try { u = new URL(s); } catch (e) { throw new Error('Itu kayaknya bukan URL yang bener.'); }
   if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new Error('Cuma bisa URL http(s).');
   const host = u.hostname.toLowerCase();
@@ -694,7 +696,7 @@ async function runReach(st) {
 /* ════════════ CHECK 2 — DNS ════════════ */
 async function runDns(st) {
   st.dns = { s: 'load' }; update(st);
-  const j = await getJ('https://cloudflare-dns.com/dns-query?name=' + encodeURIComponent(st.host) + '&type=A', st, 8000, { headers: { Accept: 'application/dns-json' } });
+  const j = await getJ(HTTPS + 'cloudflare-dns.com/dns-query?name=' + encodeURIComponent(st.host) + '&type=A', st, 8000, { headers: { Accept: 'application/dns-json' } });
   if (st !== S) return;
   if (!j) { st.dns = { s: 'err' }; return update(st); }
   const a = [], c = [];
@@ -710,11 +712,11 @@ async function runDns(st) {
 const CDN = /cloudflare|vercel|netlify|fastly|akamai|amazon|google|digitalocean|render|surge|azure/i;
 const geoOut = (provider, asn, loc) => ({ provider: provider || 'Tidak diketahui', asn: String(asn || ''), loc: loc || '', cdn: CDN.test((provider || '') + ' ' + (asn || '')) });
 async function fetchGeo(st, ip) {
-  let j = await getJ(`https://ipapi.co/${ip}/json/`, st, 8000);
+  let j = await getJ(`${HTTPS}ipapi.co/${ip}/json/`, st, 8000);
   if (j && !j.error && (j.org || j.asn)) return geoOut(j.org || j.isp, j.asn || '', [j.city, j.region, j.country_name].filter(Boolean).join(', '));
-  j = await getJ(`https://ipwho.is/${ip}`, st, 8000);
+  j = await getJ(`${HTTPS}ipwho.is/${ip}`, st, 8000);
   if (j && j.success !== false && j.connection) { const c = j.connection; return geoOut(c.isp || c.org, c.asn ? 'AS' + c.asn : '', [j.city, j.region, j.country].filter(Boolean).join(', ')); }
-  j = await getJ(`https://ipinfo.io/${ip}/json`, st, 8000);
+  j = await getJ(`${HTTPS}ipinfo.io/${ip}/json`, st, 8000);
   if (j && j.ip && !j.error) { const o = String(j.org || ''); return geoOut(o.replace(/^AS\d+\s*/, ''), (o.match(/^AS\d+/) || [''])[0], [j.city, j.region, j.country].filter(Boolean).join(', ')); }
   return null;
 }
@@ -750,13 +752,13 @@ async function runSsl(st) {
   st.ssl = { s: 'load' }; update(st);
   const h = encodeURIComponent(st.host);
   let res = null;
-  const j = await getJ(`https://crt.sh/?q=${h}&output=json&exclude=expired`, st, 20000);
+  const j = await getJ(`${HTTPS}crt.sh/?q=${h}&output=json&exclude=expired`, st, 20000);
   if (st !== S) return;
   const crtFail = j === null;
   if (Array.isArray(j) && j.length) res = bestCert(j, r => r.issuer_name, r => r.not_after);
   let ctFail = false;
   if (!res) {
-    const k = await getJ(`https://api.certspotter.com/v1/issuances?domain=${h}&include_subdomains=false&expand=issuer`, st, 15000);
+    const k = await getJ(`${HTTPS}api.certspotter.com/v1/issuances?domain=${h}&include_subdomains=false&expand=issuer`, st, 15000);
     if (st !== S) return;
     ctFail = k === null;
     if (Array.isArray(k) && k.length) res = bestCert(k, r => r.issuer && (r.issuer.friendly_name || r.issuer.name), r => r.not_after);
@@ -810,13 +812,20 @@ async function fetchPS(st, strat, fresh) {
   const key = getKey(); if (key) qs.set('key', key);
   const to = tsig(70000, st.ctl.signal);
   let r;
-  try { r = await fetch('https://www.googleapis.com/pagespeedonline/v5/runPagespeed?' + qs.toString(), { signal: to.signal }); }
+  try { r = await fetch(HTTPS + 'www.googleapis.com/pagespeedonline/v5/runPagespeed?' + qs.toString(), { signal: to.signal }); }
   catch (e) {
     if (st.ctl.signal.aborted) throw { aborted: true };
     if (to.timedOut()) throw E('TIMEOUT', 'Google kelamaan menjawab (lewat 70 dtk).');
     throw E('NET', 'Nggak bisa menghubungi Google PageSpeed. Cek koneksi lo.');
   } finally { to.done(); }
-  if (r.status === 429) throw E('RATE', 'Lighthouse kena rate limit. Coba lagi sekitar 1 menit atau pasang API key Google.');
+  if (r.status === 429) {
+    const b = await r.json().catch(() => ({}));
+    const em = (b.error && b.error.message) || '';
+    throw E(/per day|daily/i.test(em) ? 'RATE_DAY' : 'RATE',
+      /per day|daily/i.test(em)
+        ? 'Kuota harian Google habis (kuota anonim). Pasang API key Google atau coba lagi besok.'
+        : 'Lighthouse kena rate limit. Coba lagi sekitar 1 menit atau pasang API key Google.');
+  }
   if (!r.ok) {
     const body = await r.json().catch(() => ({}));
     const em = (body.error && body.error.message) || '';
@@ -949,7 +958,7 @@ function renderSummary() {
 function psErr(x) {
   let m = x.msg || 'Gagal mengukur.';
   if (x.s === 'skip') m = 'Dilewati karena skor HP gagal diambil.';
-  const keyBtn = (x.code === 'RATE' || x.code === 'KEY') ? '<button class="btn2" data-act="keyopen">Pasang API key</button>' : '';
+  const keyBtn = (x.code === 'RATE' || x.code === 'RATE_DAY' || x.code === 'KEY') ? '<button class="btn2" data-act="keyopen">Pasang API key</button>' : '';
   return `<div class="err"><p class="cap" style="font-size:14px">${esc(m)}</p><div class="acts"><button class="btn2" data-act="retry-ps">Ulangi</button>${keyBtn}</div></div>`;
 }
 function cwvHtml(st, x) {
@@ -1130,7 +1139,7 @@ $('#form').addEventListener('submit', e => { e.preventDefault(); go($('#url').va
 let pre = false;
 $('#url').addEventListener('focus', () => {
   if (pre) return; pre = true;
-  ['https://www.googleapis.com', 'https://cloudflare-dns.com', 'https://crt.sh'].forEach(h => {
+  [HTTPS + 'www.googleapis.com', HTTPS + 'cloudflare-dns.com', HTTPS + 'crt.sh'].forEach(h => {
     const l = document.createElement('link'); l.rel = 'preconnect'; l.href = h; l.crossOrigin = 'anonymous'; document.head.appendChild(l);
   });
 }, { once: true });
