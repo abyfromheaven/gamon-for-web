@@ -159,25 +159,66 @@
     .dark .glass, .dark .card { background: #18181a; }
   }
 
-  /* ═══ Print / Export PDF — browser print dialog → Save as PDF ═══ */
+  /* ═══ Print / Export PDF — ONE page, follows active light/dark theme ═══ */
   @media print {
-    @page { margin: 14mm; }
-    html, body { background: #fff !important; color: #111 !important; }
-    header, #auditForm, #progressSection, #idleSection, #toast, #btnExport, #btnPdf { display: none !important; }
-    #resultsSection { display: block !important; }
-    .reveal { opacity: 1 !important; transform: none !important; }
-    .glass, .card {
-      background: #fff !important;
+    @page { margin: 10mm; }
+
+    /* force browser to actually paint backgrounds (else dark theme → white paper) */
+    html, body, body *, body *::before, body *::after {
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    /* hide chrome so only the report prints */
+    header, #auditForm, #progressSection, #idleSection, #toast,
+    #btnExport, #btnPdf, footer, .no-print { display: none !important; }
+
+    main { max-width: 100% !important; padding: 0 !important; }
+
+    /* compact hero: keep a small title, drop decorative bits */
+    main > section:first-child { padding: 0 0 6px !important; }
+    main > section:first-child .inline-flex { display: none !important; }
+    main > section:first-child h1 { font-size: 22px !important; margin: 0 !important; }
+    main > section:first-child > p { display: none !important; }
+
+    /* results: squeeze to a single page */
+    #resultsSection {
+      display: block !important;
+      padding-bottom: 0 !important;
+      zoom: 0.72;
+    }
+    #resultsSection > .grid { gap: 8px !important; margin-top: 0 !important; }
+
+    .card, .glass {
       backdrop-filter: none !important;
       -webkit-backdrop-filter: none !important;
-      border: 1px solid #d4d4d8 !important;
       box-shadow: none !important;
+      border: 1px solid rgba(127, 127, 127, 0.35) !important;
+      break-inside: avoid;
     }
-    .dark, .dark * { color-scheme: light; }
-    .dark body, body.dark { background: #fff !important; color: #111 !important; }
-    #auditMeta { color: #71717a !important; }
-    section { break-inside: avoid; }
-    article { break-inside: avoid; }
+    #resultsSection .card { padding: 12px !important; }
+
+    /* smaller score rings so 3 cards fit a row */
+    #resultsSection svg[width="128"] { width: 84px; height: 84px; }
+    #resultsSection .relative.my-4 { margin-top: 8px !important; margin-bottom: 8px !important; }
+
+    .reveal { opacity: 1 !important; transform: none !important; }
+    #auditMeta { margin-top: 8px !important; }
+
+    /* ── re-assert ACTIVE theme explicitly (print preview often drops it) ── */
+    /* LIGHT */
+    html.light body, body.light { background: #f4f4f5 !important; color: #18181b !important; }
+    html.light .card, html.light .glass, body.light .card, body.light .glass {
+      background: rgba(255, 255, 255, 0.97) !important;
+    }
+
+    /* DARK */
+    html.dark body, body.dark { background: #09090b !important; color: #fafafa !important; }
+    html.dark .card, html.dark .glass, body.dark .card, body.dark .glass {
+      background: rgba(39, 39, 42, 0.97) !important; /* solid enough to print, zinc-800-ish */
+    }
+    html.dark #auditMeta, body.dark #auditMeta { color: #a1a1aa !important; }
+    html.dark .text-zinc-900, body.dark .text-zinc-900 { color: #fafafa !important; }
   }
 
   ::selection { background: rgba(0,113,227,0.25); }
