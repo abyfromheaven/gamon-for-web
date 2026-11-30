@@ -331,6 +331,15 @@
         <button id="psKeyClear" type="button" class="press shrink-0 px-3 py-2 rounded-xl bg-white/70 dark:bg-white/10 border border-black/5 dark:border-white/10 text-[13px] text-zinc-500 dark:text-zinc-400 hover:text-rose-500" aria-label="Hapus API key">✕</button>
       </div>
       <p id="psKeyStatus" class="mt-2 text-[12px] text-center text-zinc-400 dark:text-zinc-500">Belum ada key — pakai kuota anonim.</p>
+      <div class="mt-3 rounded-xl bg-zinc-50 dark:bg-white/5 border border-black/5 dark:border-white/10 p-3.5 text-[12px] leading-relaxed text-zinc-500 dark:text-zinc-400">
+        <p><b class="text-zinc-700 dark:text-zinc-200">Didapat dari mana?</b> <b class="text-zinc-700 dark:text-zinc-200">Google Cloud Console</b> — bukan Google AI Studio (itu buat Gemini) dan bukan Cloud Shell.</p>
+        <ol class="mt-1.5 ml-4 list-decimal space-y-1">
+          <li>Buka <a href="https://console.cloud.google.com/" target="_blank" rel="noopener" class="text-accent font-medium hover:underline">console.cloud.google.com</a> → bikin project baru (atau pilih yang ada).</li>
+          <li>Enable <a href="https://console.cloud.google.com/apis/library/pagespeedonline.googleapis.com" target="_blank" rel="noopener" class="text-accent font-medium hover:underline">PageSpeed Insights API</a> (klik <b>Enable</b>).</li>
+          <li>Masuk <b>APIs & Services → Credentials → Create credentials → API key</b>, lalu copy key-nya (awalan <span class="font-mono">AIza…</span>).</li>
+        </ol>
+        <p class="mt-2"><b class="text-zinc-700 dark:text-zinc-200">Dipake buat apa?</b> Nempel di panggilan PageSpeed Insights sebagai <span class="font-mono">&key=</span> — gantiin kuota anonim per-IP yang gampang habis (429), jadi audit HP + Desktop bisa jalan tanpa "L lagi rame". Cuma dikirim ke Google, disimpan lokal di browser lo.</p>
+      </div>
     </details>
   </section>
 
